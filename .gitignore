@@ -1,0 +1,6 @@
+# never commit research data
+*.xlsx
+*.xls
+*.csv
+data.json
+node_modules/

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI × SSI Research Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: a research team's casebook, projected in meetings, read on phones afterwards
+   IDEA a coding ledger: every number opens onto the articles and evidence behind it
+   PICTURE dimension coverage strips on the overview; heatmaps, bipartite network and Sankey per module
+   COLOUR white ground, near-black ink, slate-blue lead, muted teal second, neutral grey for unknown / none
+   TYPE Source Sans 3 + Noto Sans TC
+   LAYOUT laptop: fixed top bar, left module rail, wide work area; phone: top bar, scrolling module strip, stacked panels */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111417);--panel:light-dark(#f4f6f8,#1a1f24);--ink:light-dark(#16191d,#e7ebef);--mute:light-dark(#5d6670,#9aa5b0);--line:light-dark(#dde2e7,#2c343c);--lead:light-dark(#2f5f8f,#7fb0e0);--lead2:light-dark(#2e7d7a,#6cc2bd);--soft:light-dark(#e6eef6,#1d2a36);--warn:light-dark(#9a5b00,#e0a650);--bad:light-dark(#a83232,#ff8a80);--grey:light-dark(#b9c0c7,#4a535c);--c-phases:light-dark(#56697c,#9fb3c6);--c-purpose:light-dark(#2f5f8f,#7fb0e0);--c-algorithm:light-dark(#2e7d7a,#6cc2bd);--c-primary:light-dark(#3a6fa8,#8ab8e6);--c-epistemic:light-dark(#2f8a74,#76cdb6);--c-ssi:light-dark(#5f5a99,#a9a4e0);--c-literacy:light-dark(#86663a,#d3b07c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+:lang(zh-Hant-TW) body,body.zh{font-family:"Noto Sans TC","Source Sans 3",system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+a{color:var(--lead)}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 8px;line-height:1.2}
+h3{font-size:16px;margin:0 0 8px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px max(16px,2vw)}
+.brand{font-weight:700;font-size:18px;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--lead);white-space:nowrap}
+.badge.warn{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+.topr{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.btn:hover{border-color:var(--lead)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--lead);outline-offset:2px}
+.btn.pri{background:var(--lead);border-color:var(--lead);color:var(--bg)}
+.btn.sm{min-height:32px;padding:3px 10px;font-size:14px}
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100% - 62px)}
+.rail{border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:62px;align-self:start;max-height:calc(100vh - 62px);overflow:auto}
+.rail a{display:flex;gap:10px;align-items:baseline;padding:9px 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:15px}
+.rail a .k{color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px;width:18px}
+.rail a[aria-current=page]{background:var(--soft);color:var(--lead);font-weight:600}
+.main{padding:22px max(16px,2.4vw) 60px;max-width:1280px}
+@media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.rail{position:sticky;top:0;max-height:none;border-right:0;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:6px 10px;z-index:15;background:var(--bg)}.rail a{flex:none;padding:8px 10px}.rail a .k{display:none}.top{position:static}}
+</style>
+<header class="top" id="top">
+  <span class="brand">AI × SSI | Research Analysis</span>
+  <span class="badge warn" id="prelim">Preliminary Analysis — Not for public dissemination</span>
+  <span class="badge" id="dsbadge">Coding_table_1207.xlsx</span>
+  <span class="badge" id="nbadge">N = …</span>
+  <div class="topr">
+    <button class="btn" id="btnSample" type="button">Sample</button>
+    <button class="btn" id="btnImport" type="button">Import .xlsx</button>
+    <button class="btn" id="btnExport" type="button">Export</button>
+    <button class="btn" id="btnLang" type="button" aria-label="Switch language">繁體中文</button>
+    <input type="file" id="fileIn" accept=".xlsx" hidden>
+  </div>
+</header>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Modules"></nav>
+  <main class="main" id="main"><p class="mute">Loading…</p></main>
+</div>
+
+<style>
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.grid2{display:grid;gap:18px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));margin:14px 0 6px}
+.kpi{border-top:3px solid var(--lead);padding:8px 0 0}
+.kpi b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi span{font-size:14px;color:var(--mute)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0 14px}
+.ctrl label{display:inline-flex;gap:6px;align-items:center;font-size:15px}
+select,input[type=text],input[type=search],textarea{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:7px 10px;min-height:40px;font-size:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:7px 12px;min-height:38px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--lead);color:var(--bg)}
+.rows .r{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(50px,1fr) 4.2em;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.rows .r:last-child{border-bottom:0}
+.rows .r:hover{background:color-mix(in srgb,var(--lead) 6%,transparent)}
+.rows .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.rows .lab small{color:var(--mute);margin-left:6px}
+.trk{height:10px;background:color-mix(in srgb,var(--grey) 35%,transparent);border-radius:5px;overflow:hidden}
+.fil{height:100%;border-radius:5px;background:var(--lead)}
+.rows .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+.r.zero .v{color:var(--bad);font-weight:600}
+.r.draft .lab{font-style:italic;color:var(--mute)}
+.r.open{background:var(--soft)}
+.exp{grid-column:1/-1;font-size:14px;color:var(--mute);padding:4px 0 6px;cursor:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;background:var(--bg);cursor:pointer;min-height:28px}
+.chip:hover{border-color:var(--lead);color:var(--lead)}
+.note{font-size:14px;color:var(--mute);margin:6px 0}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);background:var(--panel);position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.heat{display:grid;gap:3px;align-items:stretch;font-variant-numeric:tabular-nums}
+.heat .h{font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:2px;line-height:1.1}
+.heat .rl{font-size:13px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px}
+.heat .c{min-height:38px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;border:1px solid transparent}
+.heat .c.sel{outline:2px solid var(--ink);outline-offset:1px}
+.heat .c.low{border:1px dashed var(--mute)}
+.heat .c.undef{background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 6px);color:var(--mute)}
+.fig{position:relative;width:100%}
+.fig svg{display:block;max-width:none}
+.fig svg text{font-family:inherit;font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:8px;padding:7px 10px;font-size:13px;max-width:300px;z-index:5;white-space:pre-line}
+.status{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--lead);white-space:nowrap}
+.status.ex{background:color-mix(in srgb,var(--grey) 40%,transparent);color:var(--mute)}
+.status.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.ok{color:var(--lead2);font-weight:600}.no{color:var(--bad);font-weight:600}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tabs button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;min-height:38px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--soft);border-color:var(--lead);color:var(--lead);font-weight:600}
+.hyp{border-left:3px solid var(--lead2);padding:4px 0 4px 14px;margin:14px 0}
+.hyp .tag{font-size:12px;color:var(--lead2);font-weight:600}
+.cv{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+</style>
+
+<style>
+.drawer{position:fixed;inset:0 0 0 auto;width:min(560px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.12);z-index:40;overflow:auto;padding:18px 20px 40px;transform:translateX(100%);transition:transform .2s,visibility .2s;visibility:hidden}
+.drawer.on{transform:none;visibility:visible}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:35;display:none}
+.scrim.on{display:block}
+.dhead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.dlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:50;background:rgba(0,0,0,.3);padding:16px}
+.dlg.on{display:flex}
+.dlg .box{background:var(--bg);border-radius:12px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:18px;border:1px solid var(--line)}
+.dlg textarea{width:100%;min-height:260px;font:13px/1.4 ui-monospace,Menlo,monospace}
+.srow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.srow input{width:20px;height:20px;margin-top:3px}
+</style>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Details" tabindex="-1"></aside>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlgbox"></div></div>
+
+<script type="application/json" id="team-decisions">{"decidedOn": "2026-12-07", "defaultExcluded": {"Try09": {"en": "Excluded by team decision (coding not complete)", "zh": "團隊決定排除（未完成編碼）"}, "Try14": {"en": "Excluded by team decision (identical to Try17)", "zh": "團隊決定排除（與 Try17 逐格相同）"}, "Try15": {"en": "Tool development and demonstration; no student implementation (excluded this round)", "zh": "工具開發與示範、無學生施測（本輪排除）"}}, "notApplicable": {"Try15": ["phases", "primary", "epistemic", "ssi", "literacy"]}, "yearOverrides": {"Try13": {"value": 2026, "note": "Confirmed by the team on 2026-12-07"}, "Try17": {"value": 2026, "note": "Confirmed by the team on 2026-12-07"}}, "companionReports": [["Try04", "Try16"]], "provisionalZeros": {"Try02": ["EC-C", "I-PI", "I-EM"], "Try04": ["I-PF", "I-EP", "I-EC", "I-EV"], "Try06": ["I-PC", "I-EP", "I-EM", "I-EV"], "Try16": ["I-PF", "I-EP", "I-EC", "I-EV"]}, "othersDrafts": {"codes": {"AG-FB": {"dim": "purpose", "en": "Automated feedback (draft)", "zh": "自動化回饋（草案）"}, "AG-VIZ": {"dim": "purpose", "en": "Discussion analytics & visualisation (draft)", "zh": "討論分析與視覺化（草案）"}, "AG-UN": {"dim": "purpose", "en": "Purpose not recorded (draft)", "zh": "用途未記錄（草案）"}, "OT-SSR": {"dim": "ssi", "en": "Socio-scientific reasoning (draft)", "zh": "社會性科學推理（草案）"}, "OT-ATT": {"dim": "ssi", "en": "Attitudes toward science / SSI learning (draft)", "zh": "科學與 SSI 學習態度（草案）"}, "OT-DSP": {"dim": "ssi", "en": "Thinking disposition & self-regulation (draft)", "zh": "思考傾向與自我調整（草案）"}, "OT-EPI": {"dim": "ssi", "en": "Epistemic understanding (draft)", "zh": "認識論理解（草案）"}}, "assign": [["Try10", "A-GO", "AG-FB", ""], ["Try11", "A-GO", "AG-FB", ""], ["Try06", "A-GO", "AG-FB", ""], ["Try04", "A-GO", "AG-VIZ", ""], ["Try12", "A-GO", "AG-VIZ", ""], ["Try16", "A-GO", "AG-VIZ", ""], ["Try03", "A-GO", "AG-UN", ""], ["Try07", "A-GO", "AG-UN", ""], ["Try04", "SSI-OT", "OT-SSR", ""], ["Try16", "SSI-OT", "OT-SSR", ""], ["Try12", "SSI-OT", "OT-SSR", ""], ["Try02", "SSI-OT", "OT-SSR", ""], ["Try06", "SSI-OT", "OT-ATT", ""], ["Try08", "SSI-OT", "OT-ATT", ""], ["Try03", "SSI-OT", "OT-DSP", ""], ["Try10", "SSI-OT", "OT-DSP", ""], ["Try13", "SSI-OT", "OT-EPI", ""]]}, "designLabels": {"quantitative": "Quantitative (non-experimental)"}}</script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

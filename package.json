@@ -1,0 +1,14 @@
+{
+  "name": "ai-ssi-analysis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI × SSI systematic review: interactive preliminary analysis (static site, no data bundled)",
+  "scripts": {
+    "test": "node tests/engine.test.mjs",
+    "test:workbook": "node tests/engine.test.mjs --workbook",
+    "serve": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "xlsx": "0.18.5"
+  }
+}
