@@ -203,6 +203,101 @@ function barRows(rows, onClick) {
     h('div', { class: 'v' }, r.text), r.extra || null)));
 }
 
+
+/* ---------------- method notes ---------------- */
+const REFS = {
+  bip: 'Borgatti, S. P., & Everett, M. G. (1997). Network analysis of 2-mode data. Social Networks, 19(3), 243–269.',
+  frac: 'Perianes-Rodriguez, A., Waltman, L., & van Eck, N. J. (2016). Constructing bibliometric networks: A comparison between full and fractional counting. Journal of Informetrics, 10(4), 1178–1195.',
+  loo: 'Viechtbauer, W., & Cheung, M. W.-L. (2010). Outlier and influence diagnostics for meta-analysis. Research Synthesis Methods, 1(2), 112–125.',
+  egm: 'Snilstveit, B., Vojtkova, M., Bhavsar, A., Stevenson, J., & Gaarder, M. (2016). Evidence & gap maps: A tool for promoting evidence informed policy and strategic research agendas. Journal of Clinical Epidemiology, 79, 120–129.',
+  ena: 'Shaffer, D. W., Collier, W., & Ruis, A. R. (2016). A tutorial on epistemic network analysis. Journal of Learning Analytics, 3(3), 9–45.'
+};
+ui.methods = ui.methods || {};
+function methodBox(key, sections, refs) {
+  const zh = lang === 'zh';
+  const d = h('details', { class: 'method', id: 'method-' + key, open: !!ui.methods[key] },
+    h('summary', null, zh ? '方法說明：這是怎麼算的？' : 'Method: how is this calculated?'),
+    sections.map(([title, body]) => h('div', { class: 'msec' }, h('h4', null, title), [].concat(body).map(b => (b instanceof Node ? b : h('p', null, b))))),
+    refs && refs.length ? h('div', { class: 'msec' }, h('h4', null, zh ? '可引用文獻（引用前請核對原文）' : 'References you may cite (check the originals first)'), h('ul', { class: 'refs' }, refs.map(r => h('li', null, REFS[r])))) : null);
+  d.addEventListener('toggle', () => { ui.methods[key] = d.open; });
+  return d;
+}
+const fx = (...parts) => h('p', { class: 'fx' }, ...parts);
+function mCoding() {
+  const zh = lang === 'zh';
+  return methodBox('coding', [
+    [zh ? '算法' : 'Calculation', [fx(zh ? '百分比 = 編到該代碼的篇數 ÷ 有效分母' : 'Percent = articles coded 1 ÷ valid N'),
+      zh ? '有效分母只計可判定為 0 或 1 的文獻；N/A、?、NR 不計入。覆蓋率是該構面「至少有一個代碼為 1」的篇數。' : 'Valid N counts only articles whose value is 0 or 1; N/A, ? and NR are left out. Coverage is the number of articles with at least one code of the dimension coded 1.']],
+    [zh ? '怎麼讀、不能怎麼讀' : 'How to read it', [zh ? '互動、認識論實踐與成效可多重編碼，同一構面的百分比加總可以超過 100%；AI 目的是單選，加總不會超過 100%（A-GO 不計時會小於 100%）。' : 'Interaction, epistemic and outcome codes can co-occur, so a dimension can sum past 100%; Purpose of AI is single best fit and stays at or below 100% (below when A-GO is not counted).',
+      zh ? '代碼為 0 只代表本輪沒有正向編碼，不代表確認不存在；成效代碼記錄「有沒有測量」，不是效果方向。' : 'A zero means no positive code this round, not confirmed absence; outcome codes record whether something was measured, not the direction of an effect.']]
+  ]);
+}
+function mAssociation(v) {
+  const zh = lang === 'zh', sel = ui.assoc.sel && ui.assoc.sel[0] ? ui.assoc.sel : ['I-PF', 'SSI-Aug'];
+  const p = E.pair(v, sel[0], sel[1]), A = sel[0], B = sel[1], un = p.n11 + p.n10 + p.n01;
+  const smc = p.validN ? (p.n11 + p.n00) / p.validN : null;
+  return methodBox('association', [
+    [zh ? '2×2 列聯表' : 'The 2×2 table', [zh ? '任兩個代碼 A、B，數出四種文獻：兩者皆有（n₁₁）、只有 A（n₁₀）、只有 B（n₀₁）、兩者皆無（n₀₀）。任一代碼為未知的文獻不計入，所以每格各有自己的有效 N。' : 'For any two codes A and B, count four kinds of article: both (n₁₁), A only (n₁₀), B only (n₀₁), neither (n₀₀). Articles with an unknown value on either code are left out, so each cell has its own valid N.']],
+    ['Jaccard', [fx('J = n₁₁ ÷ (n₁₁ + n₁₀ + n₀₁)'),
+      zh ? '意思是：至少出現其中一個代碼的文獻中，兩者同時出現的比例。範圍 0–1，對稱，J(A,B) = J(B,A)。' : 'Among articles with at least one of the two codes, the share that has both. It runs from 0 to 1 and is symmetric: J(A,B) = J(B,A).',
+      zh ? '不計 n₀₀，因為多數代碼在多數文獻中都是 0；把「兩者皆無」算成相似會高估關聯。' : 'n₀₀ is left out because most codes are 0 in most articles; counting shared absence as similarity would inflate every pair.']],
+    [zh ? '條件比例' : 'Conditional proportions', [fx(`P(B | A) = n₁₁ ÷ (n₁₁ + n₁₀)`), fx(`P(A | B) = n₁₁ ÷ (n₁₁ + n₀₁)`),
+      zh ? '分子相同、分母不同（分別是 A 與 B 的出現篇數），所以有方向性；只有兩代碼篇數相同時兩者才相等。Jaccard 一定不大於兩者中較小的一個。' : 'Same numerator, different denominators (the counts of A and of B), so the measure has a direction; the two are equal only when both codes are equally common. Jaccard never exceeds the smaller of the two.']],
+    [(zh ? '目前資料：' : 'With the current data: ') + `${A} × ${B}`, [
+      fx(`n₁₁ = ${p.n11}, n₁₀ = ${p.n10}, n₀₁ = ${p.n01}, n₀₀ = ${p.n00}  (${t('validN')} ${p.validN})`),
+      fx(`J = ${p.n11} ÷ ${un} = ${fmt(p.jaccard, 3)} · P(${B} | ${A}) = ${p.n11} ÷ ${p.n11 + p.n10} = ${fmt(p.pBA, 3)} · P(${A} | ${B}) = ${p.n11} ÷ ${p.n11 + p.n01} = ${fmt(p.pAB, 3)}`),
+      zh ? `若把兩者皆無也算成相同（簡單配對係數），會得到 (${p.n11} + ${p.n00}) ÷ ${p.validN} = ${fmt(smc, 3)}，看起來關聯更強，但其中 ${p.n00} 篇和這兩個代碼都無關。` : `Counting shared absence as agreement (simple matching) would give (${p.n11} + ${p.n00}) ÷ ${p.validN} = ${fmt(smc, 3)}, which looks stronger although ${p.n00} of those articles have neither code.`,
+      h('p', { class: 'small mute' }, zh ? '點選矩陣中任一格，這裡的例子會換成那一格。' : 'Select any cell in the matrix to use it as the example here.')]],
+    [zh ? '怎麼讀、不能怎麼讀' : 'How to read it', [zh ? '這是文獻層級的共現：兩個代碼出現在同一篇，不代表發生在同一活動或同一學生身上，也不是因果。只有 1–2 篇支持的格子以虛線標示；分母為 0 時標為未定義，不當作 0。' : 'This is article-level co-occurrence: two codes in one article need not occur in the same activity or student, and nothing here is causal. Cells backed by only 1–2 articles are dashed; a zero denominator is shown as undefined, not as 0.']]
+  ]);
+}
+function mNetwork(net, N) {
+  const zh = lang === 'zh';
+  const nodes = Object.values(net.nodes).filter(n => n.frequency > 0).sort((a, b) => b.strength - a.strength);
+  const top = nodes[0];
+  return methodBox('network', [
+    [zh ? '雙部網絡' : 'Two-mode (bipartite) network', [zh ? '節點分成兩組，各來自一個構面；連結只畫在兩組之間，同一構面內的代碼不相連。兩個代碼的共現篇數達到門檻，就畫一條邊；邊的權重可選共現篇數或 Jaccard。' : 'Nodes come in two sets, one per dimension, and edges only run between the sets. An edge is drawn when two codes co-occur in at least the chosen number of articles; its weight is the count or the Jaccard coefficient.']],
+    [zh ? '指標' : 'Measures', [fx(zh ? '度數 = 連到另一構面的代碼數' : 'Degree = number of codes linked in the other dimension'), fx(zh ? '加權度數 = 該代碼所有連結權重的總和' : 'Strength = sum of the weights of its edges'), fx(zh ? '密度 = 實際邊數 ÷（左側代碼數 × 右側代碼數）' : 'Density = edges ÷ (left codes × right codes)')]],
+    [zh ? '目前資料' : 'With the current data', [fx(`${zh ? '密度' : 'Density'} = ${net.edges.length} ÷ (${net.left.length} × ${net.right.length}) = ${fmt(net.density, 3)}  (${t('minSupport')} ${N.min})`),
+      top ? (zh ? `加權度數最高的是 ${top.code}：連到 ${top.degree} 個代碼，權重總和 ${fmtW(top.strength)}。` : `${top.code} has the highest strength: linked to ${top.degree} codes with total weight ${fmtW(top.strength)}.`) : '—']],
+    [zh ? '怎麼讀、不能怎麼讀' : 'How to read it', [zh ? '連結沒有方向，也不代表因果。篇數少時中心性很不穩定，所以這裡只報告度數與加權度數，不做中心性推論或社群偵測。這也不是 ENA：ENA 以對話段落（stanza）為窗口累積共現並做降維投影，回顧編碼一篇只有一列，沒有這種結構。' : 'Edges have no direction and imply no causation. With few articles, centrality is unstable, so only degree and strength are reported, with no centrality inference or community detection. This is not ENA, which accumulates co-occurrence within moving stanza windows and projects it; a review coding table has one row per article and no such structure.']]
+  ], ['bip', 'ena']);
+}
+function mSankey(sk) {
+  const zh = lang === 'zh';
+  const ex = sk.contributions.find(c => c.paths > 1 && c.sets.some(x => x.length > 1)) || sk.contributions[0];
+  const ln = ex ? ex.sets.map(x => x.length) : [];
+  return methodBox('sankey', [
+    [zh ? '分數計數（預設）' : 'Fractional counting (default)', [fx(zh ? '節點權重 = 1 ÷ 該文獻在這一層的代碼數' : 'Node weight = 1 ÷ number of the article’s codes in that layer'), fx(zh ? '連結權重 = 1 ÷（相鄰兩層代碼數相乘）' : 'Link weight = 1 ÷ (codes in one layer × codes in the next)'),
+      zh ? '每篇文獻在每一層的總權重都是 1，所以每層寬度合計等於文獻篇數，編碼較多的文獻不會被放大。網站每次都檢查流入與流出是否守恆，未通過就不顯示圖形。' : 'Each article weighs 1 in every layer, so every layer sums to the number of articles and richly coded articles are not inflated. The site checks that inflow equals outflow and withholds the chart if it does not.']],
+    [zh ? '目前資料的例子' : 'Example from the current data', ex ? [fx(`${ex.id}: ` + ex.sets.map((x, k) => `${dimName(E.DIMS.find(d => d.id === sk.layers[k]))} {${x.map(nodeLabel).join(', ')}}`).join(' → ')),
+      zh ? `各層代碼數為 ${ln.join('、')}，所以節點權重分別是 ${ln.map(n => '1/' + n).join('、')}；完整組態計數會把它算成 ${ex.paths} 條路徑。` : `It has ${ln.join(', ')} codes per layer, so its node weights are ${ln.map(n => '1/' + n).join(', ')}; full-configuration counting would count it as ${ex.paths} paths.`] : '—'],
+    [zh ? '完整組態計數' : 'Full-configuration counting', [zh ? '把每篇文獻各層代碼的所有組合都當成一條路徑，權重各為 1。編碼較多的文獻權重較大，總和不再是篇數；適合看組合，不適合比較篇數。' : 'Every combination of an article’s codes across layers is one path of weight 1. Richly coded articles weigh more and totals are no longer article counts; use it to see combinations, not to compare counts.']],
+    [zh ? '怎麼讀、不能怎麼讀' : 'How to read it', [zh ? '層的順序只是視覺安排，不代表時間先後或因果。「無納入的正向代碼」是佔位類別，代表該層沒有正向編碼。' : 'Layer order is visual only, with no time sequence or causation. “No included positive code” is a placeholder for an article with nothing coded 1 in that layer.']]
+  ], ['frac']);
+}
+function mLoo(L, S) {
+  const zh = lang === 'zh';
+  const groups = {};
+  L.runs.forEach(r => { const k = r.jaccard === null ? 'undef' : r.jaccard.toFixed(3); (groups[k] = groups[k] || []).push(r.removed); });
+  const un = L.base.n11 + L.base.n10 + L.base.n01;
+  return methodBox('sensitivity', [
+    [zh ? '逐篇排除（leave-one-out）' : 'Leave-one-out', [zh ? '輪流假設「少了這一篇」，用其餘文獻重算 Jaccard。N 篇文獻就重算 N 次，再看最小值、最大值，以及拿掉哪一篇時變動最大。' : 'Drop one article at a time and recompute Jaccard from the rest: N articles give N recalculations. Report the minimum, the maximum and which removal moves the value most.']],
+    [(zh ? '目前資料：' : 'With the current data: ') + `${S.a} × ${S.b}`, [fx(`${zh ? '基準' : 'Baseline'} J = ${L.base.n11} ÷ ${un} = ${fmt(L.base.jaccard, 3)}`),
+      h('ul', null, Object.keys(groups).sort().map(k => h('li', null, `J = ${k === 'undef' ? (zh ? '未定義' : 'undefined') : k}${zh ? '：拿掉 ' : ': removing '}${groups[k].length > 4 ? groups[k].slice(0, 4).join(', ') + (zh ? ` 等 ${groups[k].length} 篇` : ` and ${groups[k].length - 4} more`) : groups[k].join(', ')}`))),
+      zh ? '拿掉兩個代碼都有的文獻會降低 J；拿掉只有其中一個代碼的文獻會提高 J；拿掉兩者都沒有的文獻，J 不變。' : 'Removing an article with both codes lowers J; removing one with only one of them raises J; removing one with neither leaves J unchanged.']],
+    [zh ? '情境比較' : 'Scenario comparisons', [zh ? '移除 Try16：Try04 與 Try16 是同一樣本的兩份報告，分開計算時不是獨立證據；比較納入與移除時的差異。暫編 0 改為 1：把 Coding Details 中標為「暫編 0」的 15 格改成 1 再重算，檢查尚未定案的編碼是否改變結論。' : 'Removing Try16: Try04 and Try16 report one sample, so counting both is not independent evidence; compare the results with and without it. Provisional zeros → 1: recode the 15 cells marked as provisional zeros in Coding Details and recompute, to see whether undecided coding changes the picture.']],
+    [zh ? '怎麼讀、不能怎麼讀' : 'How to read it', [zh ? '範圍窄代表結論不依賴特定一篇；範圍寬代表結果由少數文獻撐起，解讀要保守，並回頭確認那幾篇的編碼。這是影響力診斷，不是信賴區間：信賴區間依抽樣理論推估母群值，這裡只回答「這個數字是否被某一篇文獻撐起」。' : 'A narrow range means the result does not hinge on one article; a wide range means a few articles carry it, so read it cautiously and recheck their coding. This is an influence diagnostic, not a confidence interval: it asks whether one article holds the number up, not where a population value lies.']]
+  ], ['loo']);
+}
+function mGaps() {
+  const zh = lang === 'zh';
+  return methodBox('gaps', [
+    [zh ? '算法' : 'Calculation', [zh ? '列出沒有任何文獻編到的代碼，並用交叉矩陣（互動 × SSI 成效、互動 × AI 素養、認識論實踐 × SSI 成效）數出每個組合的篇數；0 的格子就是尚無文獻涵蓋的組合，概念上類似證據缺口圖。' : 'List the codes no article carries, and count articles for every combination in three cross matrices (interaction × SSI outcomes, interaction × AI literacy, epistemic practice × SSI outcomes); zero cells are combinations no article covers, as in an evidence gap map.']],
+    [zh ? '怎麼讀、不能怎麼讀' : 'How to read it', [zh ? '缺口指「本組文獻沒有涵蓋」，不代表 AI 無效，也不代表其他研究沒有證據。SSI-OT 不計入時，部分成效可能被遮蔽。' : 'A gap means this set of articles does not cover the combination; it does not mean AI is ineffective or that no evidence exists elsewhere. Leaving SSI-OT out may hide some outcomes.']]
+  ], ['egm']);
+}
+
 /* ---------------- 0 overview ---------------- */
 function pOverview(main) {
   const v = view();
@@ -269,6 +364,7 @@ function pLandscape(main) {
 function pCoding(main) {
   const v = view();
   head(main, 'coding', lang === 'zh' ? '百分比 = 正向篇數 ÷ 有效分母。多重編碼的百分比可加總超過 100%。零代碼只代表本輪沒有正向編碼。' : 'Percent = positive articles ÷ valid N. Multi-coded dimensions can sum past 100%. A zero only means no positive code in this round.');
+  main.append(mCoding());
   main.append(h('div', { class: 'ctrl' },
     h('div', { class: 'seg', role: 'group' }, h('button', { type: 'button', 'aria-pressed': String(!ui.cod.pct), onclick: () => { ui.cod.pct = false; render(); } }, t('count')), h('button', { type: 'button', 'aria-pressed': String(ui.cod.pct), onclick: () => { ui.cod.pct = true; render(); } }, t('percent'))),
     h('label', null, h('input', { type: 'checkbox', id: 'codHide', checked: ui.cod.hideZero, onchange: e => { ui.cod.hideZero = e.target.checked; render(); } }), t('hideZero')),
@@ -299,6 +395,7 @@ function heatColor(x, max, metric) { if (x === null) return null; const p = metr
 function pAssociation(main) {
   const v = view(), A = ui.assoc;
   head(main, 'association', lang === 'zh' ? '文章層級的共現；不代表同一活動、階段或學生實際同時發生，也不是因果。虛線框為僅 1–2 篇支持的低支持格。' : 'Article-level co-occurrence: it does not show that codes happened in the same activity or student, and it is not causal. Dashed cells have low support (1–2 articles).');
+  main.append(mAssociation(v));
   main.append(h('div', { class: 'ctrl' },
     h('label', null, t('preset'), h('select', { id: 'asPreset', onchange: e => { const i = +e.target.value; A.preset = i; if (i >= 0) { A.a = PRESETS[i][0]; A.b = PRESETS[i][1]; } A.sel = null; render(); } },
       PRESETS.map((p, i) => h('option', { value: i, selected: A.preset === i }, dimName(E.DIMS.find(d => d.id === p[0])) + ' × ' + dimName(E.DIMS.find(d => d.id === p[1])))), h('option', { value: -1, selected: A.preset === -1 }, t('custom')))),
@@ -360,6 +457,7 @@ function pNetwork(main) {
     h('label', null, h('input', { type: 'checkbox', id: 'nZero', checked: N.zero, onchange: e => { N.zero = e.target.checked; render(); } }), t('showZeroNodes')),
     N.focus ? h('button', { class: 'btn sm', type: 'button', onclick: () => { N.focus = null; render(); } }, (lang === 'zh' ? '清除焦點 ' : 'Clear focus ') + N.focus) : null));
   main.append(h('p', null, h('b', { class: 'num' }, net.edges.length), ' ' + t('edges') + ' · ' + t('density') + ' ', h('b', { class: 'num' }, fmt(net.density, 3)), ` (${net.left.length}×${net.right.length})` + ' · ' + t('totalWeight') + ' ', h('b', { class: 'num' }, fmtW(net.totalWeight)), ' · ' + t('allPositive') + ' ', h('b', { class: 'num' }, net.allPositive)));
+  main.append(mNetwork(net, N));
   if (!net.edges.length) main.append(h('p', { class: 'panel' }, lang === 'zh' ? '在此門檻下沒有連結。' : 'No edges at this threshold.'));
   const box = h('div', { class: 'fig panel', style: 'padding:8px' });
   const L = net.left.filter(c => N.zero || net.nodes[c].frequency > 0), R = net.right.filter(c => N.zero || net.nodes[c].frequency > 0);
@@ -413,6 +511,7 @@ function pSankey(main) {
   ctr.append(h('div', { class: 'seg', role: 'group' }, [['fractional', t('fractional')], ['full', t('full')]].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(S.mode === k), onclick: () => { S.mode = k; S.sel = null; render(); } }, l))));
   main.append(ctr);
   const sk = E.sankey(v, S.layers, S.mode);
+  main.append(mSankey(sk));
   main.append(h('p', null, t('conserved') + ': ', h('span', { class: sk.conserved ? 'ok' : 'no' }, sk.conserved ? t('passed') : t('failed')), ' · ' + (lang === 'zh' ? '各層總權重 ' : 'layer totals ') + sk.layerTotals.map(fmtW).join(' / ')));
   if (!sk.conserved) { main.append(h('p', { class: 'panel no' }, lang === 'zh' ? '流量守恆檢查未通過，不顯示圖形。' : 'Flow conservation failed; the chart is withheld.')); return; }
   const box = h('div', { class: 'fig panel', style: 'padding:8px' });
@@ -478,6 +577,7 @@ function pSensitivity(main) {
     h('label', null, t('pairA'), codeSelect('sA', S.a, x => { S.a = x; render(); })), h('label', null, t('pairB'), codeSelect('sB', S.b, x => { S.b = x; render(); })),
     h('label', null, t('presets'), h('select', { id: 'sPre', onchange: e => { if (e.target.value) { const p = PAIRS[+e.target.value]; S.a = p[0]; S.b = p[1]; render(); } } }, h('option', { value: '' }, '—'), PAIRS.map((p, i) => h('option', { value: i }, p.join(' × ')))))));
   const L = E.loo(v, S.a, S.b);
+  main.append(mLoo(L, S));
   const box = h('div', { class: 'fig panel', style: 'padding:8px' });
   const W = Math.max(340, Math.min(900, (document.getElementById('main').clientWidth || 800) - 40)), rowH = 24, H = L.runs.length * rowH + 50, lx = 90;
   const X = x => lx + x * (W - lx - 30);
@@ -527,6 +627,7 @@ function pSensitivity(main) {
     M.rows.forEach((r, i) => { grid.append(h('div', { class: 'rl', title: label(r) }, r)); M.cols.forEach((c, j) => { const x = M.cells[i][j]; grid.append(h('div', { class: 'c' + (x.count > 0 && x.count <= 2 ? ' low' : ''), title: `${r} × ${c}: ${x.count}; ${x.ids.join(', ')}`, style: x.count === 0 ? 'border:1px dashed var(--bad);color:var(--bad)' : `background:${heatColor(x.count, 5, 'count')}` , onclick: () => { ui.assoc.preset = -1; ui.assoc.a = a; ui.assoc.b = b; ui.assoc.sel = [r, c]; location.hash = '#association'; } }, x.count)); }); });
     gg.append(h('section', { class: 'panel' }, h('h3', null, dimName(E.DIMS.find(d => d.id === a)) + ' × ' + dimName(E.DIMS.find(d => d.id === b))), h('div', { style: 'overflow-x:auto' }, grid)));
   });
+  main.append(mGaps());
   main.append(gg, h('p', { class: 'note' }, lang === 'zh' ? '紅色虛線框的 0 為尚無文獻涵蓋的組合；點格可到關聯分析查看細節。' : 'Red dashed zeros are combinations no article covers; select a cell to open it in Association Analysis.'));
 }
 
