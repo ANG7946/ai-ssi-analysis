@@ -150,7 +150,7 @@ function render() {
   fn(main);
 }
 function scenarioLine() {
-  if (isBaseline()) return h('p', { class: 'note' }, t('baseline') + ': N = ' + state.included.length);
+  if (isBaseline()) return h('p', { class: 'note' }, (lang === 'zh' ? '基準樣本：N = ' : 'Baseline sample: N = ') + state.included.length);
   const b = baselineState(), add = state.included.filter(x => !b.included.includes(x)), rm = b.included.filter(x => !state.included.includes(x));
   const bits = [];
   if (rm.length) bits.push((lang === 'zh' ? '移除 ' : 'removed ') + rm.join(', '));
@@ -159,6 +159,15 @@ function scenarioLine() {
   if (state.drafts) bits.push(t('drafts'));
   if (state.naZero) bits.push(lang === 'zh' ? '不適用改為 0' : 'not applicable → 0');
   return h('p', { class: 'note' }, h('span', { class: 'status bad' }, t('changed')), ' N = ' + state.included.length + ' · ' + bits.join(' · '));
+}
+function validIdsFor(v, dims) {
+  return v.ids.filter(id => dims.every(d => E.DIMS.find(x => x.id === d).codes.every(c => { const x = v.val(id, c); return x === 0 || x === 1; })));
+}
+function nLine(v, ids, what) {
+  const out = v.ids.filter(id => !ids.includes(id));
+  const zh = lang === 'zh';
+  return h('p', { class: 'note' }, h('b', null, (zh ? (what || '本分析') + '有效 N = ' : (what || 'This analysis') + ': valid N = ') + ids.length),
+    out.length ? (zh ? '（不適用而未計入：' : ' (left out as not applicable: ') + out.join(', ') + (zh ? '）' : ')') : '');
 }
 function idChips(ids) { return h('div', { class: 'chips' }, ids.length ? ids.map(id => h('button', { class: 'chip', type: 'button', onclick: () => openArticle(id) }, id)) : h('span', { class: 'mute small' }, '—')); }
 function head(main, key, sub) { main.append(h('h1', null, t(key))); if (sub) main.append(h('p', { class: 'mute' }, sub)); main.append(scenarioLine()); }
@@ -404,17 +413,19 @@ function pAssociation(main) {
     A.preset === -1 ? h('label', null, t('cols'), dimSelect('asB', A.b, x => { A.b = x; A.sel = null; render(); }, A.a)) : null,
     h('div', { class: 'seg', role: 'group', 'aria-label': t('metric') }, [['count', t('count')], ['jaccard', t('jaccard')], ['pBA', t('pBA')], ['pAB', t('pAB')]].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(A.metric === k), onclick: () => { A.metric = k; render(); } }, l))),
     h('label', null, h('input', { type: 'checkbox', id: 'asHide', checked: A.hideZero, onchange: e => { A.hideZero = e.target.checked; render(); } }), t('hideZero'))));
-  const M = E.matrix(v, A.a, A.b);
+  const mIds = validIdsFor(v, [A.a, A.b]);
+  main.append(nLine(v, mIds, lang === 'zh' ? '本矩陣' : 'This matrix'));
+  const M = E.matrix(v, A.a, A.b, mIds);
   let ri = M.rows.map((_, i) => i), ci = M.cols.map((_, j) => j);
-  if (A.hideZero) { ri = ri.filter(i => E.freq(v, M.rows[i]).frequency > 0); ci = ci.filter(j => E.freq(v, M.cols[j]).frequency > 0); }
+  if (A.hideZero) { ri = ri.filter(i => E.freq(v, M.rows[i], mIds).frequency > 0); ci = ci.filter(j => E.freq(v, M.cols[j], mIds).frequency > 0); }
   const max = Math.max(1, ...M.cells.flat().map(c => c.count));
   const valOf = c => (A.metric === 'count' ? c.count : c[A.metric]);
   const wrap = h('div', { class: 'grid2' });
   const grid = h('div', { class: 'heat', role: 'table', style: `grid-template-columns:minmax(70px,auto) repeat(${ci.length},minmax(44px,1fr))` });
   grid.append(h('div', { class: 'h' }));
-  ci.forEach(j => grid.append(h('div', { class: 'h', title: label(M.cols[j]) }, M.cols[j], h('br'), h('span', null, E.freq(v, M.cols[j]).frequency))));
+  ci.forEach(j => grid.append(h('div', { class: 'h', title: label(M.cols[j]) }, M.cols[j], h('br'), h('span', null, E.freq(v, M.cols[j], mIds).frequency))));
   ri.forEach(i => {
-    grid.append(h('div', { class: 'rl', title: label(M.rows[i]) }, M.rows[i] + ' (' + E.freq(v, M.rows[i]).frequency + ')'));
+    grid.append(h('div', { class: 'rl', title: label(M.rows[i]) }, M.rows[i] + ' (' + E.freq(v, M.rows[i], mIds).frequency + ')'));
     ci.forEach(j => {
       const c = M.cells[i][j], x = valOf(c);
       const bg = heatColor(x, max, A.metric);
@@ -447,9 +458,10 @@ function cellDetail(v) {
 function pNetwork(main) {
   const v = view(), N = ui.net;
   head(main, 'network', lang === 'zh' ? '雙部共現網絡：只連接兩個不同構面的代碼。這不是正式的 ENA，連結無方向、無因果；不做社群偵測或中心性推論。' : 'Bipartite co-occurrence network: edges only join codes from two different dimensions. This is not a formal ENA; edges are undirected and not causal, with no community detection or centrality inference.');
-  const net0 = E.network(v, N.a, N.b, 1, N.w);
+  const nIds = validIdsFor(v, [N.a, N.b]);
+  const net0 = E.network(v, N.a, N.b, 1, N.w, nIds);
   if (N.min > Math.max(1, net0.maxCount)) N.min = Math.max(1, net0.maxCount);
-  const net = E.network(v, N.a, N.b, N.min, N.w);
+  const net = E.network(v, N.a, N.b, N.min, N.w, nIds);
   main.append(h('div', { class: 'ctrl' },
     h('label', null, lang === 'zh' ? '左' : 'Left', dimSelect('nA', N.a, x => { N.a = x; N.focus = null; N.sel = null; render(); }, N.b)),
     h('label', null, lang === 'zh' ? '右' : 'Right', dimSelect('nB', N.b, x => { N.b = x; N.focus = null; N.sel = null; render(); }, N.a)),
@@ -457,6 +469,7 @@ function pNetwork(main) {
     h('div', { class: 'seg', role: 'group', 'aria-label': t('weight') }, [['count', t('count')], ['jaccard', 'Jaccard']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(N.w === k), onclick: () => { N.w = k; render(); } }, l))),
     h('label', null, h('input', { type: 'checkbox', id: 'nZero', checked: N.zero, onchange: e => { N.zero = e.target.checked; render(); } }), t('showZeroNodes')),
     N.focus ? h('button', { class: 'btn sm', type: 'button', onclick: () => { N.focus = null; render(); } }, (lang === 'zh' ? '清除焦點 ' : 'Clear focus ') + N.focus) : null));
+  main.append(nLine(v, nIds, lang === 'zh' ? '本網絡' : 'This network'));
   main.append(h('p', null, h('b', { class: 'num' }, net.edges.length), ' ' + t('edges') + ' · ' + t('density') + ' ', h('b', { class: 'num' }, fmt(net.density, 3)), ` (${net.left.length}×${net.right.length})` + ' · ' + t('totalWeight') + ' ', h('b', { class: 'num' }, fmtW(net.totalWeight)), ' · ' + t('allPositive') + ' ', h('b', { class: 'num' }, net.allPositive)));
   main.append(mNetwork(net, N));
   if (!net.edges.length) main.append(h('p', { class: 'panel' }, lang === 'zh' ? '在此門檻下沒有連結。' : 'No edges at this threshold.'));
@@ -513,6 +526,7 @@ function pSankey(main) {
   main.append(ctr);
   const sk = E.sankey(v, S.layers, S.mode);
   main.append(mSankey(sk));
+  main.append(h('p', { class: 'note' }, h('b', null, (lang === 'zh' ? '本圖納入 N = ' : 'This chart: N = ') + state.included.length), lang === 'zh' ? '（每篇在每一層都有去處；不適用的層流向灰色「不適用」節點）' : ' (every article appears in every layer; layers that do not apply flow to the grey “Not applicable” node)'));
   main.append(h('p', null, t('conserved') + ': ', h('span', { class: sk.conserved ? 'ok' : 'no' }, sk.conserved ? t('passed') : t('failed')), ' · ' + (lang === 'zh' ? '各層總權重 ' : 'layer totals ') + sk.layerTotals.map(fmtW).join(' / ')));
   if (!sk.conserved) { main.append(h('p', { class: 'panel no' }, lang === 'zh' ? '流量守恆檢查未通過，不顯示圖形。' : 'Flow conservation failed; the chart is withheld.')); return; }
   const box = h('div', { class: 'fig panel', style: 'padding:8px' });
@@ -577,7 +591,9 @@ function pSensitivity(main) {
   main.append(h('h2', null, t('looTitle')), h('div', { class: 'ctrl' },
     h('label', null, t('pairA'), codeSelect('sA', S.a, x => { S.a = x; render(); })), h('label', null, t('pairB'), codeSelect('sB', S.b, x => { S.b = x; render(); })),
     h('label', null, t('presets'), h('select', { id: 'sPre', onchange: e => { if (e.target.value) { const p = PAIRS[+e.target.value]; S.a = p[0]; S.b = p[1]; render(); } } }, h('option', { value: '' }, '—'), PAIRS.map((p, i) => h('option', { value: i }, p.join(' × ')))))));
-  const L = E.loo(v, S.a, S.b);
+  const lIds = validIdsFor(v, [E.DIM_OF[S.a], E.DIM_OF[S.b]]);
+  const L = E.loo(v, S.a, S.b, lIds);
+  main.append(nLine(v, lIds, lang === 'zh' ? '本配對' : 'This pair'));
   main.append(mLoo(L, S));
   const box = h('div', { class: 'fig panel', style: 'padding:8px' });
   const W = Math.max(340, Math.min(900, (document.getElementById('main').clientWidth || 800) - 40)), rowH = 24, H = L.runs.length * rowH + 50, lx = 90;
@@ -633,11 +649,12 @@ function pSensitivity(main) {
     h('p', { class: 'note' }, (lang === 'zh' ? `另有 ${nOT.length} 篇的成效編在 SSI-OT（不計入），可能藏有其他成果：` : `${nOT.length} articles carry outcomes coded as SSI-OT (not counted), which may hide other outcomes: `) + nOT.join(', ')));
   const gg = h('div', { class: 'grid' });
   [['primary', 'ssi'], ['primary', 'literacy'], ['epistemic', 'ssi']].forEach(([a, b]) => {
-    const M = E.matrix(v, a, b);
+    const gIds = validIdsFor(v, [a, b]);
+    const M = E.matrix(v, a, b, gIds);
     const grid = h('div', { class: 'heat', style: `grid-template-columns:minmax(60px,auto) repeat(${M.cols.length},minmax(30px,1fr))` });
     grid.append(h('div', { class: 'h' })); M.cols.forEach(c => grid.append(h('div', { class: 'h', title: label(c) }, c)));
     M.rows.forEach((r, i) => { grid.append(h('div', { class: 'rl', title: label(r) }, r)); M.cols.forEach((c, j) => { const x = M.cells[i][j]; grid.append(h('div', { class: 'c' + (x.count > 0 && x.count <= 2 ? ' low' : ''), title: `${r} × ${c}: ${x.count}; ${x.ids.join(', ')}`, style: x.count === 0 ? 'border:1px dashed var(--bad);color:var(--bad)' : `background:${heatColor(x.count, 5, 'count')}` , onclick: () => { ui.assoc.preset = -1; ui.assoc.a = a; ui.assoc.b = b; ui.assoc.sel = [r, c]; location.hash = '#association'; } }, x.count)); }); });
-    gg.append(h('section', { class: 'panel' }, h('h3', null, dimName(E.DIMS.find(d => d.id === a)) + ' × ' + dimName(E.DIMS.find(d => d.id === b))), h('div', { style: 'overflow-x:auto' }, grid)));
+    gg.append(h('section', { class: 'panel' }, h('h3', null, dimName(E.DIMS.find(d => d.id === a)) + ' × ' + dimName(E.DIMS.find(d => d.id === b))), h('p', { class: 'note' }, (lang === 'zh' ? '有效 N = ' : 'Valid N = ') + gIds.length), h('div', { style: 'overflow-x:auto' }, grid)));
   });
   main.append(mGaps());
   main.append(gg, h('p', { class: 'note' }, lang === 'zh' ? '紅色虛線框的 0 為尚無文獻涵蓋的組合；點格可到關聯分析查看細節。' : 'Red dashed zeros are combinations no article covers; select a cell to open it in Association Analysis.'));
