@@ -1,6 +1,6 @@
 // Engine tests. `npm test` runs synthetic tests only (no research data in this repo).
 // `npm run test:workbook -- path/to/Coding_table_1207.xlsx` also checks the baseline
-// figures of Coding_table_1207 (03_Validation_and_Acceptance_Criteria.md).
+// figures of Coding_table_1207 under the team decisions of 2026-12-08 (13 articles; Try16 excluded).
 import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
@@ -53,19 +53,19 @@ if (wi > 0) {
   const D = E.buildDataset(E.parseWorkbook(sh), dec);
   const inc = D.articles.filter(a => a.completed && !dec.defaultExcluded[a.id]).map(a => a.id);
   const V = E.makeView(D, { included: inc, provisional: false, drafts: false });
-  eq('N', inc.length, 14);
-  const F = { 'EC-E': 13, 'EC-C': 12, 'A-GQ': 6, 'A-AG': 9, 'A-AO': 3, 'I-PI': 8, 'I-PF': 4, 'I-EC': 8, 'I-EM': 5, 'SSI-Aug': 5, 'AI-K': 3 };
+  eq('N', inc.length, 13);
+  const F = { 'EC-E': 12, 'EC-C': 11, 'A-GQ': 6, 'A-AG': 9, 'A-AO': 3, 'I-PI': 7, 'I-PF': 4, 'I-EC': 8, 'I-EM': 4, 'SSI-Aug': 5, 'AI-K': 3 };
   for (const c in F) eq('freq ' + c, E.freq(V, c).frequency, F[c]);
-  const cov = { phases: 14, purpose: 6, algorithm: 14, primary: 13, epistemic: 11, ssi: 7, literacy: 4 };
+  const cov = { phases: 13, purpose: 6, algorithm: 13, primary: 12, epistemic: 10, ssi: 7, literacy: 4 };
   for (const k in cov) eq('coverage ' + k, E.coverage(V, k).positive.length, cov[k]);
-  const pf = E.pair(V, 'I-PF', 'SSI-Aug'); eq('I-PF×SSI-Aug 2x2', [pf.n11, pf.n10, pf.n01, pf.n00], [4, 0, 1, 9]);
-  const net = E.network(V, 'primary', 'epistemic', 1, 'count'); eq('network edges', net.edges.length, 13); close('density', net.density, 0.65); eq('total weight', net.totalWeight, 26);
-  [[2, 9], [3, 3], [4, 1]].forEach(([th, e]) => eq('edges ≥' + th, E.network(V, 'primary', 'epistemic', th, 'count').edges.length, e));
+  const pf = E.pair(V, 'I-PF', 'SSI-Aug'); eq('I-PF×SSI-Aug 2x2', [pf.n11, pf.n10, pf.n01, pf.n00], [4, 0, 1, 8]);
+  const net = E.network(V, 'primary', 'epistemic', 1, 'count'); eq('network edges', net.edges.length, 13); close('density', net.density, 0.65); eq('total weight', net.totalWeight, 25);
+  [[2, 8], [3, 3], [4, 1]].forEach(([th, e]) => eq('edges ≥' + th, E.network(V, 'primary', 'epistemic', th, 'count').edges.length, e));
   const S = E.sankey(V, ['algorithm', 'primary', 'epistemic'], 'fractional'); eq('sankey conserved', S.conserved, true); eq('sankey links', S.links.length, 24);
   close('I-EC weight', S.nodes.find(x => x.key === '2|I-EC').weight, 67 / 12);
-  S.layerTotals.forEach((x, k) => close('layer total ' + k, x, 14));
-  E.sankey(V, ['algorithm', 'primary', 'epistemic'], 'full').layerTotals.forEach((x, k) => close('full total ' + k, x, 29));
-  const L = E.loo(V, 'I-PI', 'I-EC'); close('LOO min', L.min.jaccard, 3 / 11); close('LOO max', L.max.jaccard, 4 / 11);
+  S.layerTotals.forEach((x, k) => close('layer total ' + k, x, 13));
+  E.sankey(V, ['algorithm', 'primary', 'epistemic'], 'full').layerTotals.forEach((x, k) => close('full total ' + k, x, 28));
+  const L = E.loo(V, 'I-PI', 'I-EC'); close('LOO base', L.base.jaccard, 4 / 11); close('LOO min', L.min.jaccard, 0.3); close('LOO max', L.max.jaccard, 0.4);
 }
 console.log(fails ? `${fails} of ${n} checks failed` : `All ${n} checks passed`);
 process.exit(fails ? 1 : 0);

@@ -30,7 +30,7 @@ An interactive preliminary-analysis site for the AI × SSI systematic review, bu
 
 `index.html` 中的 `team-decisions` 區塊記錄本輪分析決策（依 Article ID 套用）：
 
-- 預設排除 Try09、Try14、Try15；Try04 與 Try16 分別計算，另提供移除 Try16 的情境。
+- 預設排除 Try09、Try14、Try15、Try16（Try16 與 Try04 為同一樣本，2026-12-08 團隊會議決定保留初次檢索取得的 Try04）；可在介面中加回 Try16 比較差異。
 - 已完成編碼的文獻，核心欄位空白視為 0；`N/A`、`?`、`NR` 與無法判讀的值分別標示，不轉為 0。
 - A-AO 維持單一代碼；A-GO、SSI-OT、I-P_Others、I-E_Others、AI_Others 不計入。
 - Try13、Try17 年份為 2026（團隊確認）；Try15 的教學階段、互動與成效構面為不適用。

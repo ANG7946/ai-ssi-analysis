@@ -11,14 +11,14 @@ const T = {
     analysed: 'articles analysed', records: 'records in the workbook', excluded: 'excluded by default', coreCodes: 'core codes', zeroCodes: 'codes with no positive article',
     coverageTitle: 'Coverage of the seven coding dimensions', coverageNote: 'Articles with at least one positive code in each dimension. Others labels (A-GO, SSI-OT, *_Others) are not counted.',
     topCodes: 'Most frequent code in each dimension', scenario: 'Current scenario', baseline: 'Baseline', changed: 'Differs from baseline',
-    provisional: 'Provisional zeros → 1', drafts: 'Show Others draft subcategories', removeT16: 'Remove Try16 (same sample as Try04)', reset: 'Reset to baseline',
+    provisional: 'Provisional zeros → 1', drafts: 'Show Others draft subcategories', removeT16: 'Exclude Try16 (companion report of Try04; team decision)', reset: 'Reset to baseline',
     close: 'Close', copy: 'Copy', copied: 'Copied', copyCsv: 'Copy CSV', copySvg: 'Copy SVG', showPng: 'Show PNG',
     count: 'Count', percent: 'Percent', hideZero: 'Hide zero codes', jaccard: 'Jaccard', pBA: 'P(col | row)', pAB: 'P(row | col)',
     preset: 'Matrix', custom: 'Custom', rows: 'Rows', cols: 'Columns', metric: 'Value', supportIds: 'Supporting articles', validN: 'valid N',
     minSupport: 'Minimum support', weight: 'Edge weight', showZeroNodes: 'Show zero-frequency nodes', edges: 'edges', density: 'density', totalWeight: 'total weight', allPositive: 'all positive links',
     layers: 'Layers', addLayer: 'Add layer', removeLayer: 'Remove last layer', fractional: 'Fractional (each article = 1)', full: 'Full configuration', conserved: 'Flow conservation check', passed: 'passed', failed: 'failed',
     configs: 'Configurations', filter: 'Filter', pairA: 'Code A', pairB: 'Code B', presets: 'Preset pairs', looTitle: 'Leave-one-out range of the Jaccard coefficient', removed: 'Removed', notCI: 'The range shows what single articles do to the value; it is not a confidence interval.',
-    try16Title: 'Baseline vs. removing Try16', provTitle: 'Provisional zeros scenario', gapTitle: 'Research gaps', zeroList: 'Codes with no positive article',
+    try16Title: 'With and without Try16', provTitle: 'Provisional zeros scenario', gapTitle: 'Research gaps', zeroList: 'Codes with no positive article',
     search: 'Search ID or text', dimension: 'Dimension', value: 'Value', any: 'Any', unknown: 'Unknown', raw: 'Raw', normalized: 'Normalized',
     matrixTab: 'Coding Matrix', refTab: 'Code Reference', detailsTab: 'Coding Details', validTab: 'Validation report',
     status: 'Status', included: 'Included', excludedS: 'Excluded', incomplete: 'Not coded', reason: 'Reason',
@@ -33,14 +33,14 @@ const T = {
     analysed: '篇納入分析', records: '筆工作表紀錄', excluded: '篇預設排除', coreCodes: '個核心代碼', zeroCodes: '個代碼無任何文獻',
     coverageTitle: '七個編碼構面的涵蓋情形', coverageNote: '各構面至少有一個正向代碼的文獻篇數。Others 標註（A-GO、SSI-OT、*_Others）不計入。',
     topCodes: '各構面出現最多的代碼', scenario: '目前情境', baseline: '基準', changed: '與基準不同',
-    provisional: '暫編 0 改為 1', drafts: '顯示 Others 次類別草案', removeT16: '移除 Try16（與 Try04 同一樣本）', reset: '回到基準',
+    provisional: '暫編 0 改為 1', drafts: '顯示 Others 次類別草案', removeT16: '排除 Try16（Try04 的伴隨報告；團隊決定）', reset: '回到基準',
     close: '關閉', copy: '複製', copied: '已複製', copyCsv: '複製 CSV', copySvg: '複製 SVG', showPng: '顯示 PNG',
     count: '篇數', percent: '百分比', hideZero: '隱藏零代碼', jaccard: 'Jaccard', pBA: 'P(欄 | 列)', pAB: 'P(列 | 欄)',
     preset: '矩陣', custom: '自訂', rows: '列', cols: '欄', metric: '數值', supportIds: '支持文獻', validN: '有效 N',
     minSupport: '最低共現篇數', weight: '連結權重', showZeroNodes: '顯示零頻節點', edges: '條連結', density: '密度', totalWeight: '總權重', allPositive: '全部正向連結',
     layers: '層', addLayer: '新增一層', removeLayer: '移除最後一層', fractional: '分數計數（每篇 = 1）', full: '完整組態計數', conserved: '流量守恆檢查', passed: '通過', failed: '未通過',
     configs: '編碼組態', filter: '篩選', pairA: '代碼 A', pairB: '代碼 B', presets: '預設配對', looTitle: 'Jaccard 係數的逐篇排除範圍', removed: '排除', notCI: '範圍呈現單篇文獻對數值的影響，不是信賴區間。',
-    try16Title: '基準與移除 Try16 的比較', provTitle: '暫編 0 情境', gapTitle: '研究缺口', zeroList: '無任何正向文獻的代碼',
+    try16Title: '納入與排除 Try16 的比較', provTitle: '暫編 0 情境', gapTitle: '研究缺口', zeroList: '無任何正向文獻的代碼',
     search: '搜尋 ID 或文字', dimension: '構面', value: '值', any: '全部', unknown: '未知', raw: '原始值', normalized: '正規化',
     matrixTab: '編碼矩陣', refTab: '編碼簿', detailsTab: '編碼細節', validTab: '資料驗證',
     status: '狀態', included: '納入', excludedS: '排除', incomplete: '未編碼', reason: '理由',
@@ -286,7 +286,7 @@ function mLoo(L, S) {
     [(zh ? '目前資料：' : 'With the current data: ') + `${S.a} × ${S.b}`, [fx(`${zh ? '基準' : 'Baseline'} J = ${L.base.n11} ÷ ${un} = ${fmt(L.base.jaccard, 3)}`),
       h('ul', null, Object.keys(groups).sort().map(k => h('li', null, `J = ${k === 'undef' ? (zh ? '未定義' : 'undefined') : k}${zh ? '：拿掉 ' : ': removing '}${groups[k].length > 4 ? groups[k].slice(0, 4).join(', ') + (zh ? ` 等 ${groups[k].length} 篇` : ` and ${groups[k].length - 4} more`) : groups[k].join(', ')}`))),
       zh ? '拿掉兩個代碼都有的文獻會降低 J；拿掉只有其中一個代碼的文獻會提高 J；拿掉兩者都沒有的文獻，J 不變。' : 'Removing an article with both codes lowers J; removing one with only one of them raises J; removing one with neither leaves J unchanged.']],
-    [zh ? '情境比較' : 'Scenario comparisons', [zh ? '移除 Try16：Try04 與 Try16 是同一樣本的兩份報告，分開計算時不是獨立證據；比較納入與移除時的差異。暫編 0 改為 1：把 Coding Details 中標為「暫編 0」的 15 格改成 1 再重算，檢查尚未定案的編碼是否改變結論。' : 'Removing Try16: Try04 and Try16 report one sample, so counting both is not independent evidence; compare the results with and without it. Provisional zeros → 1: recode the 15 cells marked as provisional zeros in Coding Details and recompute, to see whether undecided coding changes the picture.']],
+    [zh ? '情境比較' : 'Scenario comparisons', [zh ? 'Try16：與 Try04 為同一樣本的伴隨報告，團隊決定只保留 Try04；這個比較呈現若把 Try16 也算進來，結果會怎麼變。暫編 0 改為 1：把 Coding Details 中標為「暫編 0」的 15 格改成 1 再重算，檢查尚未定案的編碼是否改變結論。' : 'Try16: a companion report of Try04 on the same sample; the team keeps only Try04, and this comparison shows how the results would change if Try16 were counted too. Provisional zeros → 1: recode the 15 cells marked as provisional zeros in Coding Details and recompute, to see whether undecided coding changes the picture.']],
     [zh ? '怎麼讀、不能怎麼讀' : 'How to read it', [zh ? '範圍窄代表結論不依賴特定一篇；範圍寬代表結果由少數文獻撐起，解讀要保守，並回頭確認那幾篇的編碼。這是影響力診斷，不是信賴區間：信賴區間依抽樣理論推估母群值，這裡只回答「這個數字是否被某一篇文獻撐起」。' : 'A narrow range means the result does not hinge on one article; a wide range means a few articles carry it, so read it cautiously and recheck their coding. This is an influence diagnostic, not a confidence interval: it asks whether one article holds the number up, not where a population value lies.']]
   ], ['loo']);
 }
@@ -594,15 +594,15 @@ function pSensitivity(main) {
   main.append(h('p', null, `${S.a} × ${S.b}: n = ${L.base.count}, J = ${fmt(L.base.jaccard, 3)} · ${lang === 'zh' ? '範圍' : 'range'} ${L.min ? fmt(L.min.jaccard, 3) + ' (−' + L.min.removed + ')' : '—'} – ${L.max ? fmt(L.max.jaccard, 3) + ' (−' + L.max.removed + ')' : '—'}` + (L.undefinedRuns ? ` · ${L.undefinedRuns} undefined` : '')),
     box, h('p', { class: 'note' }, t('notCI')), exportBar(() => [['Removed', 'Count', 'Jaccard', 'Valid N']].concat(L.runs.map(r => [r.removed, r.count, r.jaccard === null ? '' : r.jaccard.toFixed(6), r.validN])), () => svg));
 
-  // Try16 comparison
-  if (state.included.includes('Try16')) {
-    const ids16 = state.included.filter(x => x !== 'Try16');
-    const changed = E.CORE.map(c => [c, E.freq(v, c), E.freq(v, c, ids16)]).filter(([, a, b]) => a.frequency !== b.frequency);
-    main.append(h('h2', null, t('try16Title')), h('p', { class: 'note' }, lang === 'zh' ? 'Try04 與 Try16 為同一樣本的兩份報告，重複計入不會增加證據的獨立性。' : 'Try04 and Try16 report the same sample; counting both does not add independent evidence.'),
+  // Try16 comparison (team decision: Try16 excluded; show the effect of counting it)
+  if (DS.byId.Try16 && DS.byId.Try16.completed) {
+    const idsA = state.included.filter(x => x !== 'Try16'), ids16 = idsA.concat(['Try16']);
+    const changed = E.CORE.map(c => [c, E.freq(v, c, idsA), E.freq(v, c, ids16)]).filter(([, a, b]) => a.frequency !== b.frequency);
+    main.append(h('h2', null, t('try16Title')), h('p', { class: 'note' }, lang === 'zh' ? 'Try16 與 Try04 為同一樣本，團隊決定排除 Try16。下表呈現若把 Try16 也算進來（重複計入同一樣本）會如何改變結果。' : 'Try16 reports the same sample as Try04 and is excluded by team decision. The tables show how the results would change if Try16 were counted as well (double-counting one sample).'),
       h('div', { class: 'grid' },
-        h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Pair'), h('th', { class: 'n' }, 'J (N=' + state.included.length + ')'), h('th', { class: 'n' }, 'J (N=' + ids16.length + ')'), h('th', { class: 'n' }, 'Δ'))),
-          h('tbody', null, PAIRS.map(([a, b]) => { const x = E.pair(v, a, b), y = E.pair(v, a, b, ids16); return h('tr', null, h('td', null, a + ' × ' + b), h('td', { class: 'n' }, fmt(x.jaccard, 3)), h('td', { class: 'n' }, fmt(y.jaccard, 3)), h('td', { class: 'n' }, x.jaccard === null || y.jaccard === null ? '—' : (y.jaccard - x.jaccard >= 0 ? '+' : '') + (y.jaccard - x.jaccard).toFixed(3))); })))),
-        h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, h('th', null, lang === 'zh' ? '篇數改變的代碼' : 'Codes whose count changes'), h('th', { class: 'n' }, 'N=' + state.included.length), h('th', { class: 'n' }, 'N=' + ids16.length))),
+        h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Pair'), h('th', { class: 'n' }, (lang === 'zh' ? '不含 Try16' : 'without Try16') + ' (N=' + idsA.length + ')'), h('th', { class: 'n' }, (lang === 'zh' ? '含 Try16' : 'with Try16') + ' (N=' + ids16.length + ')'), h('th', { class: 'n' }, 'Δ'))),
+          h('tbody', null, PAIRS.map(([a, b]) => { const x = E.pair(v, a, b, idsA), y = E.pair(v, a, b, ids16); return h('tr', null, h('td', null, a + ' × ' + b), h('td', { class: 'n' }, fmt(x.jaccard, 3)), h('td', { class: 'n' }, fmt(y.jaccard, 3)), h('td', { class: 'n' }, x.jaccard === null || y.jaccard === null ? '—' : (y.jaccard - x.jaccard >= 0 ? '+' : '') + (y.jaccard - x.jaccard).toFixed(3))); })))),
+        h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, h('th', null, lang === 'zh' ? '篇數改變的代碼' : 'Codes whose count changes'), h('th', { class: 'n' }, (lang === 'zh' ? '不含 Try16' : 'without Try16') + ' (N=' + idsA.length + ')'), h('th', { class: 'n' }, (lang === 'zh' ? '含 Try16' : 'with Try16') + ' (N=' + ids16.length + ')'))),
           h('tbody', null, changed.map(([c, a, b]) => h('tr', null, h('td', null, c + ' ', h('span', { class: 'mute' }, label(c))), h('td', { class: 'n' }, `${a.frequency} (${fmt(a.percent)}%)`), h('td', { class: 'n' }, `${b.frequency} (${fmt(b.percent)}%)`))))))));
   }
   // provisional zeros
@@ -689,6 +689,7 @@ function validation() {
     h('ul', null, [
       lang === 'zh' ? '空白補 0（已完成編碼的文獻）；A-AO 不拆分。' : 'Blanks become 0 for coded articles; A-AO is kept as one code.',
       lang === 'zh' ? 'A-GO、SSI-OT、I-P_Others、I-E_Others、AI_Others 不計入。' : 'A-GO, SSI-OT, I-P_Others, I-E_Others and AI_Others are not counted.',
+      lang === 'zh' ? 'Try16 與 Try04 為同一樣本，保留 Try04、排除 Try16（2026-12-08）。' : 'Try16 shares Try04’s sample; Try04 is kept and Try16 excluded (2026-12-08).',
       lang === 'zh' ? 'Try13、Try17 年份為 2026（團隊確認）；Try13、Try17 教育階段為 Mixed participants。' : 'Try13 and Try17 are dated 2026 (team-confirmed); both are Mixed participants for educational level.',
       lang === 'zh' ? '“Quantitative method” 歸為 Quantitative (non-experimental)。' : '“Quantitative method” is labelled Quantitative (non-experimental).',
       lang === 'zh' ? 'Try15 在教學階段、互動、成效與 AI 素養為不適用。' : 'Try15 is not applicable for phases, interaction, outcomes and AI literacy.'].map(x => h('li', null, x))));
@@ -713,9 +714,9 @@ function pDiscussion(main) {
       [zh ? 'SSI 成效覆蓋率 ' : 'SSI outcome coverage ', both(cov('ssi')), zh ? '；SSI-C、SSI-M、SSI-Act、SSI-DP 皆為 ' : '; SSI-C, SSI-M, SSI-Act and SSI-DP each have ', both((vw, ids) => ['SSI-C', 'SSI-M', 'SSI-Act', 'SSI-DP'].map(c => E.freq(vw, c, ids).frequency).join('/')), zh ? ' 篇。SSI-OT 不計入可能遮蔽部分成效。' : ' articles. Excluding SSI-OT may hide some outcomes.']]];
   H.forEach(([title, body], i) => main.append(h('div', { class: 'hyp' }, h('div', { class: 'tag' }, `${t('hypothesis')} ${i + 1} · ${isBaseline() ? t('baselineData') : t('currentData')}`), h('h3', null, title), h('p', null, body))));
   main.append(h('h2', null, t('limitations')), h('ul', null, (zh ? [
-    'Try04 與 Try16 為同一樣本，分開計算時不是獨立證據。', 'Try03 的 ID 註記「Learning outcome not able to code」，目前依已填值計算。', 'Try07 的互動與成效全為 0，代表本輪未獲正向編碼，不代表確認沒有互動。',
+    'Try16 與 Try04 為同一樣本，團隊決定保留初次檢索取得的 Try04、排除 Try16（2026-12-08）。', 'Try03 的 ID 註記「Learning outcome not able to code」，目前依已填值計算。', 'Try07 的互動與成效全為 0，代表本輪未獲正向編碼，不代表確認沒有互動。',
     'Others 標註不計入；次類別草案尚未經兩位編碼者確認。', 'Try13、Try17 缺作者、篇名與 DOI。', '未提供兩位編碼者的獨立原始矩陣，無法計算編碼者間信度；尚未做品質評估與效果方向編碼。'] : [
-    'Try04 and Try16 share one sample; counted separately they are not independent evidence.', 'Try03 carries the note “Learning outcome not able to code”; its current values are used as filled.', 'Try07 has no positive interaction or outcome code; this means no positive code this round, not confirmed absence.',
+    'Try16 reports the same sample as Try04; the team kept Try04, retrieved in the initial search, and excluded Try16 (2026-12-08).', 'Try03 carries the note “Learning outcome not able to code”; its current values are used as filled.', 'Try07 has no positive interaction or outcome code; this means no positive code this round, not confirmed absence.',
     'Others labels are not counted; the draft subcategories have not been confirmed by both coders.', 'Try13 and Try17 lack authors, title and DOI.', 'Without each coder’s independent matrix, inter-rater reliability cannot be computed; quality appraisal and effect-direction coding are not yet done.']).map(x => h('li', null, x))));
   main.append(h('h2', null, t('pending')), h('ul', null, (zh ? ['Others 次類別草案是否採用', '「暫編 0」是否改為 1', 'Try03 成效註記與 Try13「Epistemic」是否改編 SSI-NOS', 'I-P_Others、I-E_Others、AI_Others 是否正式排除', 'Try02 樣本取 21 或 14 人；跨國合作判準'] : ['Whether to adopt the Others draft subcategories', 'Whether provisional zeros become 1', 'Try03 outcome note; whether Try13 “Epistemic” becomes SSI-NOS', 'Whether I-P_Others, I-E_Others and AI_Others are formally excluded', 'Try02 sample (21 or 14); criterion for international collaboration']).map(x => h('li', null, x))));
   // notes
@@ -841,7 +842,7 @@ function landing() {
     h('p', { class: 'mute' }, zh ? '這個網站不含任何研究資料。請從你的電腦載入編碼表，所有計算都在你的瀏覽器內完成，檔案不會上傳到任何伺服器。' : 'This site holds no research data. Load the coding workbook from your computer; every calculation runs in your browser and the file is never uploaded.'),
     drop,
     h('h2', null, zh ? '內建的團隊決策' : 'Team decisions built in'),
-    h('ul', null, (zh ? ['預設排除 Try09、Try14、Try15；其他已完成編碼的文獻納入。', '已完成編碼的文獻空白補 0；A-AO 不拆分；Others 標註不計入。', 'Try13、Try17 年份為 2026（團隊確認）。', '「暫編 0」清單與 Others 次類別草案可在樣本面板開啟。'] : ['Try09, Try14 and Try15 are excluded by default; other coded articles are included.', 'Blanks become 0 for coded articles; A-AO stays one code; Others labels are not counted.', 'Try13 and Try17 are dated 2026 (team-confirmed).', 'The provisional-zero list and Others draft subcategories can be switched on in Sample.']).map(x => h('li', null, x))));
+    h('ul', null, (zh ? ['預設排除 Try09、Try14、Try15、Try16；其他已完成編碼的文獻納入。', '已完成編碼的文獻空白補 0；A-AO 不拆分；Others 標註不計入。', 'Try13、Try17 年份為 2026（團隊確認）。', '「暫編 0」清單與 Others 次類別草案可在樣本面板開啟。'] : ['Try09, Try14, Try15 and Try16 are excluded by default; other coded articles are included.', 'Blanks become 0 for coded articles; A-AO stays one code; Others labels are not counted.', 'Try13 and Try17 are dated 2026 (team-confirmed).', 'The provisional-zero list and Others draft subcategories can be switched on in Sample.']).map(x => h('li', null, x))));
 }
 
 /* ---------------- boot ---------------- */
