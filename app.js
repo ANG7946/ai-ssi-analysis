@@ -105,10 +105,10 @@ const PRESETS = [['algorithm', 'primary'], ['primary', 'epistemic'], ['primary',
 const PAIRS = [['I-PF', 'SSI-Aug'], ['I-PC', 'I-EP'], ['I-PF', 'I-EV'], ['I-PI', 'I-EC'], ['I-PI', 'I-EM']];
 
 function baselineState() {
-  return { included: DS.articles.filter(a => a.completed && !DS.decisions.defaultExcluded[a.id]).map(a => a.id), provisional: false, drafts: false };
+  return { included: DS.articles.filter(a => a.completed && !DS.decisions.defaultExcluded[a.id]).map(a => a.id), provisional: false, drafts: false, naZero: false };
 }
 function view(st) { return E.makeView(DS, st || state); }
-function isBaseline() { const b = baselineState(); return state.included.slice().sort().join() === b.included.slice().sort().join() && !state.provisional && !state.drafts; }
+function isBaseline() { const b = baselineState(); return state.included.slice().sort().join() === b.included.slice().sort().join() && !state.provisional && !state.drafts && !state.naZero; }
 function label(c) { if (DS.decisions.othersDrafts && DS.decisions.othersDrafts.codes[c]) return DS.decisions.othersDrafts.codes[c][lang === 'zh' ? 'zh' : 'en']; return DS.ref[c] ? DS.ref[c].label : c; }
 
 function load(data) {
@@ -157,6 +157,7 @@ function scenarioLine() {
   if (add.length) bits.push((lang === 'zh' ? '加入 ' : 'added ') + add.join(', '));
   if (state.provisional) bits.push(t('provisional'));
   if (state.drafts) bits.push(t('drafts'));
+  if (state.naZero) bits.push(lang === 'zh' ? '不適用改為 0' : 'not applicable → 0');
   return h('p', { class: 'note' }, h('span', { class: 'status bad' }, t('changed')), ' N = ' + state.included.length + ' · ' + bits.join(' · '));
 }
 function idChips(ids) { return h('div', { class: 'chips' }, ids.length ? ids.map(id => h('button', { class: 'chip', type: 'button', onclick: () => openArticle(id) }, id)) : h('span', { class: 'mute small' }, '—')); }
@@ -227,7 +228,7 @@ function mCoding() {
   const zh = lang === 'zh';
   return methodBox('coding', [
     [zh ? '算法' : 'Calculation', [fx(zh ? '百分比 = 編到該代碼的篇數 ÷ 有效分母' : 'Percent = articles coded 1 ÷ valid N'),
-      zh ? '有效分母只計可判定為 0 或 1 的文獻；N/A、?、NR 不計入。覆蓋率是該構面「至少有一個代碼為 1」的篇數。' : 'Valid N counts only articles whose value is 0 or 1; N/A, ? and NR are left out. Coverage is the number of articles with at least one code of the dimension coded 1.']],
+      zh ? '有效分母只計可判定為 0 或 1 的文獻；N/A、?、NR 不計入，所以各構面的分母可能不同（Try07、Try15 在部分構面為不適用）。覆蓋率是該構面「至少有一個代碼為 1」的篇數。' : 'Valid N counts only articles whose value is 0 or 1; N/A, ? and NR are left out, so dimensions can have different denominators (Try07 and Try15 are not applicable on some). Coverage is the number of articles with at least one code of the dimension coded 1.']],
     [zh ? '怎麼讀、不能怎麼讀' : 'How to read it', [zh ? '互動、認識論實踐與成效可多重編碼，同一構面的百分比加總可以超過 100%；AI 目的是單選，加總不會超過 100%（A-GO 不計時會小於 100%）。' : 'Interaction, epistemic and outcome codes can co-occur, so a dimension can sum past 100%; Purpose of AI is single best fit and stays at or below 100% (below when A-GO is not counted).',
       zh ? '代碼為 0 只代表本輪沒有正向編碼，不代表確認不存在；成效代碼記錄「有沒有測量」，不是效果方向。' : 'A zero means no positive code this round, not confirmed absence; outcome codes record whether something was measured, not the direction of an effect.']]
   ]);
@@ -305,7 +306,7 @@ function pOverview(main) {
   const zero = E.CORE.filter(c => E.freq(v, c).frequency === 0);
   const nEx = DS.articles.length - state.included.length;
   main.append(h('div', { class: 'kpis' },
-    h('div', { class: 'kpi' }, h('b', null, state.included.length), h('span', null, t('analysed'))),
+    h('div', { class: 'kpi' }, h('b', null, state.included.length), h('span', null, t('analysed') + (Object.keys(DS.decisions.notApplicable || {}).some(id => state.included.includes(id)) && !state.naZero ? (lang === 'zh' ? '（各構面 ' : ' (') + Math.min(...E.DIMS.map(d => E.coverage(v, d.id).validN)) + '–' + Math.max(...E.DIMS.map(d => E.coverage(v, d.id).validN)) + (lang === 'zh' ? ' 篇）' : ' per dimension)') : ''))),
     h('div', { class: 'kpi' }, h('b', null, DS.articles.length), h('span', null, t('records'))),
     h('div', { class: 'kpi' }, h('b', null, nEx), h('span', null, t('excluded'))),
     h('div', { class: 'kpi' }, h('b', null, E.CORE.length), h('span', null, t('coreCodes'))),
@@ -381,7 +382,7 @@ function pCoding(main) {
       return r;
     });
     g.append(h('section', { class: 'panel', id: 'dim-' + d.id }, h('h3', null, h('span', { class: 'cv', style: `background:${dimColor(d.id)}` }), dimName(d)),
-      h('p', { class: 'note' }, (lang === 'zh' ? '覆蓋率 ' : 'Coverage ') + `${cov.positive.length}/${cov.validN} (${fmt(cov.percent)}%)` + (d.id === 'purpose' ? (lang === 'zh' ? ' · 單選（best fit）；A-GO 不計' : ' · single best fit; A-GO not counted') : '') + (d.id === 'ssi' ? (lang === 'zh' ? ' · SSI-OT 不計' : ' · SSI-OT not counted') : '')),
+      h('p', { class: 'note' }, (lang === 'zh' ? '覆蓋率 ' : 'Coverage ') + `${cov.positive.length}/${cov.validN} (${fmt(cov.percent)}%)` + (cov.unknown.length ? (lang === 'zh' ? ' · 不適用：' : ' · not applicable: ') + cov.unknown.join(', ') : '') + (d.id === 'purpose' ? (lang === 'zh' ? ' · 單選（best fit）；A-GO 不計' : ' · single best fit; A-GO not counted') : '') + (d.id === 'ssi' ? (lang === 'zh' ? ' · SSI-OT 不計' : ' · SSI-OT not counted') : '')),
       barRows(rows, r => { ui.cod.open[r.key] = !ui.cod.open[r.key]; render(); })));
   });
   main.append(exportBar(() => [['Dimension', 'Code', 'Label', 'Frequency', 'Valid N', 'Percent', 'Supporting IDs']].concat(all)), g);
@@ -605,6 +606,17 @@ function pSensitivity(main) {
         h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, h('th', null, lang === 'zh' ? '篇數改變的代碼' : 'Codes whose count changes'), h('th', { class: 'n' }, (lang === 'zh' ? '不含 Try16' : 'without Try16') + ' (N=' + idsA.length + ')'), h('th', { class: 'n' }, (lang === 'zh' ? '含 Try16' : 'with Try16') + ' (N=' + ids16.length + ')'))),
           h('tbody', null, changed.map(([c, a, b]) => h('tr', null, h('td', null, c + ' ', h('span', { class: 'mute' }, label(c))), h('td', { class: 'n' }, `${a.frequency} (${fmt(a.percent)}%)`), h('td', { class: 'n' }, `${b.frequency} (${fmt(b.percent)}%)`))))))));
   }
+  // not applicable vs 0
+  const naIds = Object.keys(DS.decisions.notApplicable || {}).filter(id => state.included.includes(id));
+  if (naIds.length) {
+    const v0 = E.makeView(DS, Object.assign({}, state, { naZero: false })), v1 = E.makeView(DS, Object.assign({}, state, { naZero: true }));
+    const nc = E.CORE.map(c => [c, E.freq(v0, c), E.freq(v1, c)]).filter(([, a, b]) => a.validN !== b.validN && a.frequency > 0);
+    main.append(h('h2', null, lang === 'zh' ? '不適用與補 0 的比較' : 'Not applicable vs. counted as 0'),
+      h('p', { class: 'note' }, (lang === 'zh' ? '團隊判定部分構面不適用的文獻：' : 'Articles judged not applicable on some dimensions: ') + naIds.map(id => id + ' (' + DS.decisions.notApplicable[id].map(d => dimName(E.DIMS.find(x => x.id === d))).join(', ') + ')').join('; ') + (lang === 'zh' ? '。下表比較把這些格子排除在分母外（目前做法）與當作 0 的結果。' : '. The table compares leaving these cells out of the denominator (current approach) with counting them as 0.')),
+      h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Code'), h('th', { class: 'n' }, lang === 'zh' ? '不適用（排除）' : 'Not applicable (left out)'), h('th', { class: 'n' }, lang === 'zh' ? '當作 0' : 'Counted as 0'), h('th', { class: 'n' }, 'Δ pp'))),
+        h('tbody', null, nc.map(([c, a, b]) => h('tr', null, h('td', null, c + ' ', h('span', { class: 'mute' }, label(c))), h('td', { class: 'n' }, `${a.frequency}/${a.validN} (${fmt(a.percent)}%)`), h('td', { class: 'n' }, `${b.frequency}/${b.validN} (${fmt(b.percent)}%)`), h('td', { class: 'n' }, fmt(b.percent - a.percent))))))),
+      h('div', { class: 'ctrl' }, h('label', null, h('input', { type: 'checkbox', id: 'sNaZero', checked: !!state.naZero, onchange: e => { state.naZero = e.target.checked; render(); } }), lang === 'zh' ? '在整個網站把不適用改為 0' : 'Apply site-wide: count not-applicable as 0')));
+  }
   // provisional zeros
   const vb = E.makeView(DS, Object.assign({}, state, { provisional: false })), vp = E.makeView(DS, Object.assign({}, state, { provisional: true }));
   const pz = DS.decisions.provisionalZeros || {};
@@ -676,7 +688,8 @@ function validation() {
   ok(true, `${state.included.length} ${lang === 'zh' ? '篇納入分析' : 'articles in the analysis'} · ${lang === 'zh' ? '排除' : 'excluded'} ${DS.articles.filter(a => !state.included.includes(a.id)).map(a => a.id).join(', ')}`);
   ok(E.CORE.length === 35, `${E.CORE.length} ${lang === 'zh' ? '個核心代碼' : 'core codes'}`);
   let valid = 0, total = 0; state.included.forEach(id => E.CORE.forEach(c => { total++; const x = v.val(id, c); if (x === 0 || x === 1) valid++; }));
-  ok(valid === total, `${valid}/${total} ${lang === 'zh' ? '個核心儲存格可正規化為 0/1' : 'core cells normalise to 0/1'}`);
+  let naCells = 0; state.included.forEach(id => E.CORE.forEach(c => { const cv = DS.byId[id].codes[c]; if (cv.status === 'not_applicable' && v.val(id, c) === null) naCells++; }));
+  ok(valid + naCells === total, `${valid}/${total} ${lang === 'zh' ? '個核心儲存格可正規化為 0/1' : 'core cells normalise to 0/1'}` + (naCells ? ` · ${naCells} ${lang === 'zh' ? '格為不適用（原表 N/A 或團隊判定）' : 'cells not applicable (N/A in the workbook or by team decision)'}` : ''));
   const sk = E.sankey(v, ['algorithm', 'primary', 'epistemic'], 'fractional'); ok(sk.conserved, (lang === 'zh' ? '桑基流量守恆（預設三層）' : 'Sankey flow conservation (default three layers)'));
   const warn = DS.articles.filter(a => a.warnings.length);
   ok(!warn.length, warn.length ? warn.map(a => a.id + ': ' + a.warnings.join('; ')).join(' | ') : (lang === 'zh' ? '無編碼規則警示（單選、EC-S 互斥）' : 'No coding-rule warnings (single best fit, EC-S exclusivity)'));
@@ -692,7 +705,7 @@ function validation() {
       lang === 'zh' ? 'Try16 與 Try04 為同一樣本，保留 Try04、排除 Try16（2026-12-08）。' : 'Try16 shares Try04’s sample; Try04 is kept and Try16 excluded (2026-12-08).',
       lang === 'zh' ? 'Try13、Try17 年份為 2026（團隊確認）；Try13、Try17 教育階段為 Mixed participants。' : 'Try13 and Try17 are dated 2026 (team-confirmed); both are Mixed participants for educational level.',
       lang === 'zh' ? '“Quantitative method” 歸為 Quantitative (non-experimental)。' : '“Quantitative method” is labelled Quantitative (non-experimental).',
-      lang === 'zh' ? 'Try15 在教學階段、互動、成效與 AI 素養為不適用。' : 'Try15 is not applicable for phases, interaction, outcomes and AI literacy.'].map(x => h('li', null, x))));
+      lang === 'zh' ? 'Try15 納入研究概況、AI 目的與演算法；SSI 教學階段、互動、認識論實踐、成效與 AI 素養為不適用。Try07 的互動、認識論實踐、成效與 AI 素養為不適用（2026-12-08）。' : 'Try15 counts for the landscape, purpose and algorithms, and is not applicable for SSI phases, interaction, epistemic practice, outcomes and AI literacy. Try07 is not applicable for interaction, epistemic practice, outcomes and AI literacy (2026-12-08).'].map(x => h('li', null, x))));
 }
 
 /* ---------------- 8 discussion ---------------- */
@@ -714,11 +727,11 @@ function pDiscussion(main) {
       [zh ? 'SSI 成效覆蓋率 ' : 'SSI outcome coverage ', both(cov('ssi')), zh ? '；SSI-C、SSI-M、SSI-Act、SSI-DP 皆為 ' : '; SSI-C, SSI-M, SSI-Act and SSI-DP each have ', both((vw, ids) => ['SSI-C', 'SSI-M', 'SSI-Act', 'SSI-DP'].map(c => E.freq(vw, c, ids).frequency).join('/')), zh ? ' 篇。SSI-OT 不計入可能遮蔽部分成效。' : ' articles. Excluding SSI-OT may hide some outcomes.']]];
   H.forEach(([title, body], i) => main.append(h('div', { class: 'hyp' }, h('div', { class: 'tag' }, `${t('hypothesis')} ${i + 1} · ${isBaseline() ? t('baselineData') : t('currentData')}`), h('h3', null, title), h('p', null, body))));
   main.append(h('h2', null, t('limitations')), h('ul', null, (zh ? [
-    'Try16 與 Try04 為同一樣本，團隊決定保留初次檢索取得的 Try04、排除 Try16（2026-12-08）。', 'Try03 的 ID 註記「Learning outcome not able to code」，目前依已填值計算。', 'Try07 的互動與成效全為 0，代表本輪未獲正向編碼，不代表確認沒有互動。',
+    'Try16 與 Try04 為同一樣本，團隊決定保留初次檢索取得的 Try04、排除 Try16（2026-12-08）。', 'Try03 的 ID 註記「Learning outcome not able to code」，目前依已填值計算。', 'Try07（AI 評分研究）與 Try15（工具示範）在部分構面為不適用，所以各構面的分母不同（12–14 篇），百分比不宜跨構面直接比較。',
     'Others 標註不計入；次類別草案尚未經兩位編碼者確認。', 'Try13、Try17 缺作者、篇名與 DOI。', '未提供兩位編碼者的獨立原始矩陣，無法計算編碼者間信度；尚未做品質評估與效果方向編碼。'] : [
-    'Try16 reports the same sample as Try04; the team kept Try04, retrieved in the initial search, and excluded Try16 (2026-12-08).', 'Try03 carries the note “Learning outcome not able to code”; its current values are used as filled.', 'Try07 has no positive interaction or outcome code; this means no positive code this round, not confirmed absence.',
+    'Try16 reports the same sample as Try04; the team kept Try04, retrieved in the initial search, and excluded Try16 (2026-12-08).', 'Try03 carries the note “Learning outcome not able to code”; its current values are used as filled.', 'Try07 (an AI scoring study) and Try15 (a tool demonstration) are not applicable on some dimensions, so denominators differ by dimension (12–14 articles) and percentages should not be compared across dimensions.',
     'Others labels are not counted; the draft subcategories have not been confirmed by both coders.', 'Try13 and Try17 lack authors, title and DOI.', 'Without each coder’s independent matrix, inter-rater reliability cannot be computed; quality appraisal and effect-direction coding are not yet done.']).map(x => h('li', null, x))));
-  main.append(h('h2', null, t('pending')), h('ul', null, (zh ? ['Others 次類別草案是否採用', '「暫編 0」是否改為 1', 'Try03 成效註記與 Try13「Epistemic」是否改編 SSI-NOS', 'I-P_Others、I-E_Others、AI_Others 是否正式排除', 'Try02 樣本取 21 或 14 人；跨國合作判準'] : ['Whether to adopt the Others draft subcategories', 'Whether provisional zeros become 1', 'Try03 outcome note; whether Try13 “Epistemic” becomes SSI-NOS', 'Whether I-P_Others, I-E_Others and AI_Others are formally excluded', 'Try02 sample (21 or 14); criterion for international collaboration']).map(x => h('li', null, x))));
+  main.append(h('h2', null, t('pending')), h('ul', null, (zh ? ['Others 次類別草案是否採用', '「暫編 0」是否改為 1', 'Try03 成效註記與 Try13「Epistemic」是否改編 SSI-NOS', 'I-P_Others、I-E_Others、AI_Others 是否正式排除', '「不適用」的判定規則是否寫入編碼簿並逐篇檢查（例如 AI 由教師或研究者操作的研究）', 'Try02 樣本取 21 或 14 人；跨國合作判準'] : ['Whether to adopt the Others draft subcategories', 'Whether provisional zeros become 1', 'Try03 outcome note; whether Try13 “Epistemic” becomes SSI-NOS', 'Whether I-P_Others, I-E_Others and AI_Others are formally excluded', 'Whether the not-applicable rule is written into the codebook and checked article by article (e.g. AI operated by teachers or researchers)', 'Try02 sample (21 or 14); criterion for international collaboration']).map(x => h('li', null, x))));
   // notes
   main.append(h('h2', null, t('notes')), h('p', { class: 'note' }, zh ? '筆記只存在這個頁面；勾選後才會保存在你自己的瀏覽器，不會同步給其他人。分享請用複製匯出。' : 'Notes live in this page only; tick the box to keep them in your own browser. They are not shared with anyone; use the copy buttons to pass them on.'));
   const nick = h('input', { type: 'text', id: 'noteNick', placeholder: t('nickname'), value: store('ssi-nick') || '' });
@@ -739,7 +752,7 @@ function importBox(title, onOk) {
   openDlg(h('div', null, h('h3', null, title), h('p', { class: 'note' }, lang === 'zh' ? '貼上先前複製的 JSON。' : 'Paste JSON copied earlier.'), ta, err, h('div', { class: 'ctrl' },
     h('button', { class: 'btn pri', type: 'button', onclick: () => { try { onOk(ta.value); closeDlg(); } catch (e) { err.textContent = String(e.message || e); } } }, t('apply')), h('button', { class: 'btn', type: 'button', onclick: closeDlg }, t('cancel')))));
 }
-function snapshot() { return { included: state.included.slice(), provisional: state.provisional, drafts: state.drafts }; }
+function snapshot() { return { included: state.included.slice(), provisional: state.provisional, drafts: state.drafts, naZero: !!state.naZero }; }
 
 /* ---------------- drawers ---------------- */
 function openDrawer(node) { const d = document.getElementById('drawer'); d.replaceChildren(node); d.classList.add('on'); document.getElementById('scrim').classList.add('on'); d.focus(); }
@@ -754,6 +767,7 @@ function openArticle(id) {
   const node = h('div', null,
     h('div', { class: 'dhead' }, h('div', null, h('h2', { style: 'margin:0' }, a.id), h('span', { class: 'status' + (statusOf(a) === t('included') ? '' : ' ex') }, statusOf(a)), a.note ? h('p', { class: 'note' }, (lang === 'zh' ? 'ID 註記：' : 'ID note: ') + a.note) : null), h('button', { class: 'btn sm', type: 'button', onclick: closeDrawer }, t('close'))),
     !state.included.includes(a.id) ? h('p', { class: 'note' }, exReason(a)) : null,
+    DS.decisions.notApplicableNotes && DS.decisions.notApplicableNotes[a.id] ? h('p', { class: 'note' }, (lang === 'zh' ? '部分構面不適用：' : 'Partly not applicable: ') + DS.decisions.notApplicableNotes[a.id][lang === 'zh' ? 'zh' : 'en']) : null,
     h('p', null, h('b', null, String(a.meta.Title || '—'))), h('p', { class: 'small' }, String(a.meta.Authors || '—'), ' · ', doiOk ? h('a', { href: 'https://doi.org/' + doi, target: '_blank', rel: 'noopener' }, doi) : (doi || 'DOI —')),
     h('h3', null, t('evidence')), (DS.details[a.id] || []).length ? h('div', { class: 'tw' }, h('table', null, h('tbody', null, DS.details[a.id].map(d => h('tr', null, h('td', null, h('b', null, d.field), h('div', { class: 'small mute' }, d.handling)), h('td', null, d.evidence, h('div', { class: 'small mute' }, 'p. ' + d.pages))))))) : h('p', { class: 'note' }, t('noEvidence')),
     h('h3', { style: 'margin-top:16px' }, t('codesT')),
@@ -771,6 +785,7 @@ function openSample() {
     h('label', { class: 'srow' }, h('input', { type: 'checkbox', id: 'smT16', checked: !state.included.includes('Try16'), onchange: e => { state.included = e.target.checked ? state.included.filter(x => x !== 'Try16') : state.included.concat(['Try16']); refreshAll(); } }), h('span', null, t('removeT16'))),
     h('label', { class: 'srow' }, h('input', { type: 'checkbox', id: 'smProv', checked: state.provisional, onchange: e => { state.provisional = e.target.checked; refreshAll(); } }), h('span', null, t('provisional'), h('div', { class: 'small mute' }, lang === 'zh' ? 'Coding Details 中 15 個暫編 0 的儲存格改為 1' : 'Recodes the 15 provisional zeros in Coding Details as 1'))),
     h('label', { class: 'srow' }, h('input', { type: 'checkbox', id: 'smDraft', checked: state.drafts, onchange: e => { state.drafts = e.target.checked; refreshAll(); } }), h('span', null, t('drafts'), h('div', { class: 'small mute' }, lang === 'zh' ? '在 AI 目的與 SSI 成效加入草案列，不改變編碼簿代碼的數字' : 'Adds draft rows to Purpose and SSI outcomes without changing codebook figures'))),
+    h('label', { class: 'srow' }, h('input', { type: 'checkbox', id: 'smNaZero', checked: !!state.naZero, onchange: e => { state.naZero = e.target.checked; refreshAll(); } }), h('span', null, lang === 'zh' ? '不適用改為 0（敏感度比較）' : 'Count not-applicable as 0 (sensitivity check)', h('div', { class: 'small mute' }, (lang === 'zh' ? '團隊判定不適用的構面：' : 'Dimensions judged not applicable: ') + Object.keys(DS.decisions.notApplicable || {}).map(id => id + ' (' + DS.decisions.notApplicable[id].map(d => dimName(E.DIMS.find(x => x.id === d))).join(', ') + ')').join('; ')))),
     h('h3', { style: 'margin-top:14px' }, lang === 'zh' ? '文獻' : 'Articles'),
     DS.articles.map(a => h('label', { class: 'srow' }, h('input', { type: 'checkbox', id: 'sm-' + a.id, disabled: !a.completed, checked: state.included.includes(a.id), onchange: e => { state.included = e.target.checked ? state.included.concat([a.id]).sort() : state.included.filter(x => x !== a.id); refreshAll(); } }),
       h('span', null, h('b', null, a.id), ' ', h('span', { class: 'small mute' }, String(a.meta.Authors || '—')), h('div', { class: 'small' }, String(a.meta.Title || '').slice(0, 110)),
@@ -813,7 +828,7 @@ function openExport() {
     h('div', { class: 'ctrl' },
       h('button', { class: 'btn', type: 'button', onclick: e => copyText(JSON.stringify(manifest(), null, 2), e.target) }, 'analysis_manifest.json'),
       h('button', { class: 'btn', type: 'button', onclick: e => copyText(JSON.stringify({ sha256: DATA.sha256, scenario: snapshot(), ui: { net: ui.net, sk: ui.sk, assoc: ui.assoc } }, null, 2), e.target) }, 'scenario.json'),
-      h('button', { class: 'btn', type: 'button', onclick: () => importBox(lang === 'zh' ? '匯入情境' : 'Import scenario', txt => { const o = JSON.parse(txt); if (o.sha256 !== DATA.sha256 && !window.confirmHash) { window.confirmHash = true; throw new Error(lang === 'zh' ? '資料版本不同；再按一次「套用」確認。' : 'Dataset hash differs; press Apply again to confirm.'); } window.confirmHash = false; const inc = (o.scenario.included || []).filter(id => DS.byId[id] && DS.byId[id].completed); state = { included: inc, provisional: !!o.scenario.provisional, drafts: !!o.scenario.drafts }; if (o.ui) { Object.assign(ui.net, o.ui.net || {}); Object.assign(ui.sk, o.ui.sk || {}); Object.assign(ui.assoc, o.ui.assoc || {}); } render(); }) }, lang === 'zh' ? '匯入情境' : 'Import scenario'),
+      h('button', { class: 'btn', type: 'button', onclick: () => importBox(lang === 'zh' ? '匯入情境' : 'Import scenario', txt => { const o = JSON.parse(txt); if (o.sha256 !== DATA.sha256 && !window.confirmHash) { window.confirmHash = true; throw new Error(lang === 'zh' ? '資料版本不同；再按一次「套用」確認。' : 'Dataset hash differs; press Apply again to confirm.'); } window.confirmHash = false; const inc = (o.scenario.included || []).filter(id => DS.byId[id] && DS.byId[id].completed); state = { included: inc, provisional: !!o.scenario.provisional, drafts: !!o.scenario.drafts, naZero: !!o.scenario.naZero }; if (o.ui) { Object.assign(ui.net, o.ui.net || {}); Object.assign(ui.sk, o.ui.sk || {}); Object.assign(ui.assoc, o.ui.assoc || {}); } render(); }) }, lang === 'zh' ? '匯入情境' : 'Import scenario'),
       h('button', { class: 'btn', type: 'button', onclick: e => copyText(toCSV([['Article ID', 'Status'].concat(E.CORE)].concat(DS.articles.map(a => [a.id, statusOf(a)].concat(E.CORE.map(c => a.codes[c].value === null ? a.codes[c].status : a.codes[c].value))))), e.target) }, lang === 'zh' ? '清理後矩陣 CSV' : 'Cleaned matrix CSV')),
     h('p', { class: 'note' }, lang === 'zh' ? '匯出內容含未發表資料，請只在研究團隊內分享。' : 'Exports contain unpublished data; share them within the research team only.'),
     h('button', { class: 'btn', type: 'button', onclick: closeDlg }, t('close'))));
@@ -842,7 +857,7 @@ function landing() {
     h('p', { class: 'mute' }, zh ? '這個網站不含任何研究資料。請從你的電腦載入編碼表，所有計算都在你的瀏覽器內完成，檔案不會上傳到任何伺服器。' : 'This site holds no research data. Load the coding workbook from your computer; every calculation runs in your browser and the file is never uploaded.'),
     drop,
     h('h2', null, zh ? '內建的團隊決策' : 'Team decisions built in'),
-    h('ul', null, (zh ? ['預設排除 Try09、Try14、Try15、Try16；其他已完成編碼的文獻納入。', '已完成編碼的文獻空白補 0；A-AO 不拆分；Others 標註不計入。', 'Try13、Try17 年份為 2026（團隊確認）。', '「暫編 0」清單與 Others 次類別草案可在樣本面板開啟。'] : ['Try09, Try14, Try15 and Try16 are excluded by default; other coded articles are included.', 'Blanks become 0 for coded articles; A-AO stays one code; Others labels are not counted.', 'Try13 and Try17 are dated 2026 (team-confirmed).', 'The provisional-zero list and Others draft subcategories can be switched on in Sample.']).map(x => h('li', null, x))));
+    h('ul', null, (zh ? ['預設排除 Try09、Try14、Try16；Try07、Try15 只在適用的構面計入。', '已完成編碼的文獻空白補 0；A-AO 不拆分；Others 標註不計入。', 'Try13、Try17 年份為 2026（團隊確認）。', '「暫編 0」清單與 Others 次類別草案可在樣本面板開啟。'] : ['Try09, Try14 and Try16 are excluded by default; Try07 and Try15 count only on the dimensions that apply to them.', 'Blanks become 0 for coded articles; A-AO stays one code; Others labels are not counted.', 'Try13 and Try17 are dated 2026 (team-confirmed).', 'The provisional-zero list and Others draft subcategories can be switched on in Sample.']).map(x => h('li', null, x))));
 }
 
 /* ---------------- boot ---------------- */

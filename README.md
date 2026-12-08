@@ -30,10 +30,11 @@ An interactive preliminary-analysis site for the AI × SSI systematic review, bu
 
 `index.html` 中的 `team-decisions` 區塊記錄本輪分析決策（依 Article ID 套用）：
 
-- 預設排除 Try09、Try14、Try15、Try16（Try16 與 Try04 為同一樣本，2026-12-08 團隊會議決定保留初次檢索取得的 Try04）；可在介面中加回 Try16 比較差異。
+- 預設排除 Try09、Try14、Try16（Try16 與 Try04 為同一樣本，2026-12-08 團隊會議決定保留初次檢索取得的 Try04）；可在介面中加回 Try16 比較差異。
+- 部分構面不適用：Try07（研究者操作 AI 評分學生作答）在互動、認識論實踐、成效與 AI 素養為不適用；Try15（工具示範）在 SSI 教學階段、互動、認識論實踐、成效與 AI 素養為不適用。不適用的格子不計入分母，所以各構面的有效 N 為 12–14；介面可切換「不適用改為 0」作敏感度比較。
 - 已完成編碼的文獻，核心欄位空白視為 0；`N/A`、`?`、`NR` 與無法判讀的值分別標示，不轉為 0。
 - A-AO 維持單一代碼；A-GO、SSI-OT、I-P_Others、I-E_Others、AI_Others 不計入。
-- Try13、Try17 年份為 2026（團隊確認）；Try15 的教學階段、互動與成效構面為不適用。
+- Try13、Try17 年份為 2026（團隊確認）。
 - 「暫編 0」清單與 Others 次類別草案可在介面中開啟，預設關閉。
 
 分析方法依 `01_Data_Analysis_Protocol` v1.0（研究團隊內部文件，未放入本 repo）。

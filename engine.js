@@ -97,7 +97,7 @@
   /* ---------- normalisation ---------- */
   function normCell(v, dim, art, decisions) {
     var na = decisions.notApplicable && decisions.notApplicable[art.id];
-    if (na && na.indexOf(dim) >= 0 && isBlank(v)) return { value: null, status: 'not_applicable', reason: 'Team decision: not applicable' };
+    if (na && na.indexOf(dim) >= 0 && (isBlank(v) || String(v).trim() === '0')) return { value: null, status: 'not_applicable', reason: 'Team decision: not applicable', team: true };
     if (typeof v === 'number') {
       if (v === 0 || v === 1) return { value: v, status: 'valid', reason: 'numeric' };
       return { value: null, status: 'invalid', reason: 'numeric value other than 0/1' };
@@ -233,18 +233,19 @@
         var a = ds.byId[id];
         var dim = drafts.codes[code].dim;
         var na = ds.decisions.notApplicable && ds.decisions.notApplicable[id] && ds.decisions.notApplicable[id].indexOf(dim) >= 0;
-        return na ? null : (draftVal[code][id] ? 1 : 0);
+        return na && !state.naZero ? null : (draftVal[code][id] ? 1 : 0);
       }
       var cv = ds.byId[id].codes[code];
       if (!cv) return null;
       if (prov[id] && prov[id].indexOf(code) >= 0 && cv.value === 0) return 1;
+      if (state.naZero && cv.status === 'not_applicable') return 0;
       return cv.value;
     }
     var dims = DIMS.map(function (d) {
       var extra = drafts ? Object.keys(drafts.codes).filter(function (c) { return drafts.codes[c].dim === d.id; }) : [];
       return { id: d.id, en: d.en, zh: d.zh, codes: d.codes.concat(extra), drafts: extra };
     });
-    return { ids: ids, val: val, dims: dims, dim: function (id) { return dims.filter(function (d) { return d.id === id; })[0]; }, isDraft: function (c) { return !!draftVal[c]; } };
+    return { ids: ids, val: val, dims: dims, naZero: !!state.naZero, dim: function (id) { return dims.filter(function (d) { return d.id === id; })[0]; }, isDraft: function (c) { return !!draftVal[c]; } };
   }
 
   /* ---------- descriptive ---------- */
@@ -314,7 +315,7 @@
       var v = view.val(id, c);
       if (v === 1) pos.push(c);
       if (v !== 0 && v !== 1) anyUnk = true;
-      if (!view.isDraft(c) && view_status(view, id, c) !== 'not_applicable') allNA = false;
+      if (!view.isDraft(c) && (view.naZero || view_status(view, id, c) !== 'not_applicable')) allNA = false;
     });
     if (pos.length) return { codes: pos, incomplete: anyUnk };
     if (allNA) return { codes: [NAP], incomplete: false };
