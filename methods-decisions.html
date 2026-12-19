@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AI in SSI Education: Methods Decisions</title>
+<style>
+  :root {
+    --ink: #1f2a30;
+    --muted: #5b6970;
+    --line: #d6dde0;
+    --soft: #f4f6f7;
+    --accent: #1d4e63;
+    --accent-soft: #e6eef2;
+    --ok: #2f6b4f;
+    --ok-soft: #e7f2ec;
+    --warn: #8a5a12;
+    --warn-soft: #f8efdf;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 15px/1.55 var(--sans); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 24px 64px; }
+  header.top { border-bottom: 2px solid var(--ink); padding-bottom: 14px; margin-bottom: 8px; }
+  h1 { font: 600 26px/1.25 var(--serif); margin: 0 0 6px; }
+  h2 { font: 600 20px/1.3 var(--serif); margin: 0 0 4px; }
+  h3 { font: 600 15px/1.35 var(--sans); margin: 18px 0 6px; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 10px; font-size: 14px; }
+  .meta label { color: var(--muted); }
+  input[type=date], input[type=text], textarea {
+    font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; background: #fff;
+  }
+  textarea { width: 100%; min-height: 64px; resize: vertical; }
+  .saved { color: var(--muted); font-size: 13px; }
+  .banner { display: none; background: var(--warn-soft); border: 1px solid #e3cfa6; color: var(--warn); padding: 10px 14px; border-radius: 4px; margin: 14px 0 0; font-size: 14px; }
+  body.snapshot .banner { display: block; }
+
+  nav.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; margin: 14px 0 6px; }
+  nav.toc a { color: var(--accent); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+
+  section.block { border-top: 1px solid var(--line); padding: 26px 0 8px; }
+  .lead { color: var(--muted); margin: 0 0 14px; max-width: 760px; }
+  .status { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .02em; padding: 2px 8px; border-radius: 10px; vertical-align: middle; margin-left: 8px; }
+  .status.open { background: var(--soft); color: var(--muted); }
+  .status.done { background: var(--ok-soft); color: var(--ok); }
+  .status.revise { background: var(--warn-soft); color: var(--warn); }
+
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .facts { background: var(--soft); border-left: 3px solid var(--accent); padding: 10px 14px; font-size: 14px; margin: 0 0 14px; }
+  .facts p { margin: 0 0 6px; } .facts p:last-child { margin: 0; }
+
+  .options { display: grid; gap: 10px; }
+  .opt { display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; background: #fff; cursor: pointer; font: inherit; color: inherit; }
+  .opt:hover { border-color: #9fb3bc; }
+  .opt.locked { cursor: default; }
+  .opt.locked:not(.selected) { opacity: .55; }
+  .opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .opt.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+  .opt .t { font-weight: 600; display: block; margin-bottom: 4px; }
+  .opt ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; color: #34434a; }
+  .opt li { margin: 2px 0; }
+
+  .record { margin-top: 14px; }
+  .record .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  button.btn { font: 600 14px var(--sans); border-radius: 4px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+  button.btn.ghost { background: #fff; color: var(--accent); }
+  button.btn.small { padding: 4px 10px; font-size: 13px; }
+  button.btn:disabled { opacity: .45; cursor: not-allowed; }
+  .decided { margin-top: 10px; background: var(--ok-soft); border: 1px solid #bcd9c8; color: #234f3a; padding: 10px 12px; border-radius: 4px; font-size: 14px; }
+  .decided b { color: var(--ok); }
+
+  /* flow diagram */
+  .flow { font-size: 13.5px; }
+  .seg { display: grid; grid-template-columns: 26px minmax(0, 1fr) 22px minmax(0, 1fr); gap: 0 8px; align-items: stretch; }
+  .stage { writing-mode: vertical-rl; transform: rotate(180deg); background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 12px; text-align: center; border-radius: 3px; letter-spacing: .04em; }
+  .box { border: 1px solid #8ea4ae; padding: 8px 10px; background: #fff; border-radius: 2px; }
+  .box.side { background: #f8fafb; }
+  .box b { display: block; }
+  .box .d { color: var(--muted); font-size: 12.5px; }
+  .arrow { display: flex; align-items: center; justify-content: center; color: var(--accent); }
+  .down { color: var(--accent); padding: 2px 0 2px 0; text-align: center; }
+  .stack { display: grid; gap: 0; }
+  .box.final { background: var(--ok-soft); border-color: #7fae95; text-align: center; }
+  .box.final b { font-size: 15px; color: #234f3a; }
+  .changed { background: #fff6d6; transition: background .6s; }
+  .flow-note { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+
+  .seg-toggle { display: inline-flex; border: 1px solid var(--accent); border-radius: 5px; overflow: hidden; margin: 0 0 12px; }
+  .seg-toggle button { font: 600 13px var(--sans); border: 0; padding: 6px 14px; background: #fff; color: var(--accent); cursor: pointer; }
+  .seg-toggle button.on { background: var(--accent); color: #fff; }
+
+  blockquote.para { margin: 10px 0 0; padding: 10px 14px; border-left: 3px solid var(--line); background: #fbfcfc; font: 14.5px/1.6 var(--serif); color: #24323a; }
+  .diff { background: #fff1b8; padding: 0 2px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  td input[type=text] { width: 100%; }
+  .check-item { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin-bottom: 12px; }
+  .check-item .head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .check-item .q { font-weight: 600; }
+  .check-item .ctx { font-size: 14px; color: #34434a; margin: 6px 0 8px; }
+  .pill-group { display: inline-flex; gap: 6px; }
+  .pill { font: 600 13px var(--sans); border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 4px 10px; border-radius: 14px; cursor: pointer; }
+  .pill.on.agree { background: var(--ok-soft); border-color: #7fae95; color: var(--ok); }
+  .pill.on.revise { background: var(--warn-soft); border-color: #d9b878; color: var(--warn); }
+  .check-item input[type=text] { width: 100%; margin-top: 6px; }
+
+  ol.log { margin: 0; padding-left: 20px; font-size: 14px; }
+  ol.log li { margin: 4px 0; }
+  ol.log .when { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .empty { color: var(--muted); font-size: 14px; font-style: italic; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+  footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+
+  body.snapshot .edit-only { display: none !important; }
+  @media print {
+    .edit-only, nav.toc, .seg-toggle { display: none !important; }
+    section.block { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>AI in SSI Education: Methods Decisions</h1>
+    <div class="sub">Team meeting on study selection and search strategy (Method, Sections 1–3)</div>
+    <div class="meta">
+      <span><label for="meetingDate">Meeting date</label>&nbsp; <input type="date" id="meetingDate"></span>
+      <span class="saved edit-only" id="savedNote" aria-live="polite"></span>
+    </div>
+    <div class="banner" id="snapshotBanner"></div>
+    <nav class="toc" aria-label="Sections">
+      <a href="#try15">1. Try15</a>
+      <a href="#search">2. Supplementary search</a>
+      <a href="#checks">3. Items to confirm</a>
+      <a href="#todos">4. Follow-up tasks</a>
+      <a href="#log">5. Decision record</a>
+    </nav>
+  </header>
+
+  <!-- 1. Try15 -->
+  <section class="block" id="try15">
+    <h2>1. Should Try15 remain in the review? <span class="status open" id="st-try15">Open</span></h2>
+    <p class="lead">Switch between the two options to preview the flow diagram and the Study Selection paragraph on reports excluded during coding. Record the decision once the team agrees.</p>
+
+    <div class="grid2">
+      <div>
+        <div class="facts">
+          <p><b>Try15</b> demonstrates an AI tool for assessing students’ arguments but reports no empirical findings on its use with students’ work. It entered full-text review through the second screening pass.</p>
+          <p><b>Eligibility criterion:</b> studies had to report empirical findings on student learning or AI-supported assessment of students’ work.</p>
+        </div>
+        <div class="options" role="radiogroup" aria-label="Try15 options">
+          <div class="opt" tabindex="0" data-group="try15" data-value="A" role="radio">
+            <span class="t">Option A: Keep Try15 (13 reports)</span>
+            <ul>
+              <li>Show how Try15 meets the eligibility criterion, or revise the criterion and justify the change.</li>
+              <li>Treat Try15 as not applicable on the dimensions that require student data, and report the valid N for each dimension.</li>
+              <li>Two of the 13 reports came from the second pass.</li>
+            </ul>
+          </div>
+          <div class="opt" tabindex="0" data-group="try15" data-value="B" role="radio">
+            <span class="t">Option B: Exclude Try15 (12 reports)</span>
+            <ul>
+              <li>Use the Scenario B paragraph and flow diagram, both already drafted.</li>
+              <li>Recompute frequencies and percentages on 12 reports.</li>
+              <li>One of the 12 reports came from the second pass.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="record edit-only">
+          <label for="rat-try15"><h3 style="margin:0 0 6px">Rationale</h3></label>
+          <textarea id="rat-try15" placeholder="Reason the team gave for the decision"></textarea>
+          <div class="row">
+            <button class="btn" data-record="try15">Record decision</button>
+            <button class="btn ghost" data-clear="try15">Reopen</button>
+          </div>
+        </div>
+        <div id="dec-try15"></div>
+      </div>
+
+      <div>
+        <div class="seg-toggle" role="tablist" aria-label="Preview option">
+          <button data-preview="A" role="tab">Preview A</button>
+          <button data-preview="B" role="tab">Preview B</button>
+        </div>
+        <div class="flow" id="flow" aria-label="PRISMA 2020 flow diagram"></div>
+        <div class="flow-note" id="flowNote"></div>
+      </div>
+    </div>
+
+    <h3>Study Selection: paragraph on reports excluded during coding, under the previewed option</h3>
+    <blockquote class="para" id="selPara"></blockquote>
+  </section>
+
+  <!-- 2. Supplementary search -->
+  <section class="block" id="search">
+    <h2>2. Should we run a supplementary search? <span class="status open" id="st-search">Open</span></h2>
+    <div class="facts" style="max-width:760px">
+      <p><b>Gap in the AI term set:</b> machine learning, natural language processing, automated scoring, generative AI, ChatGPT, large language model, and chatbot.</p>
+      <p><b>Gap in sources:</b> ERIC was not searched.</p>
+      <p>Studies of automated assessment often describe their methods as machine learning without using the term AI, and this review explicitly includes such studies.</p>
+    </div>
+    <div class="options" role="radiogroup" aria-label="Supplementary search options" style="max-width:760px">
+      <div class="opt" tabindex="0" data-group="search" data-value="1" role="radio">
+        <span class="t">Run a supplementary search and citation tracking</span>
+        <ul>
+          <li>Add the missing terms, search ERIC, and track references and citations of the included reports.</li>
+          <li>Screen the new records; the flow diagram gains a column for records identified through other methods.</li>
+          <li>The new search date also captures studies published after August 25, 2026.</li>
+        </ul>
+      </div>
+      <div class="opt" tabindex="0" data-group="search" data-value="2" role="radio">
+        <span class="t">Keep the current search and report it as a limitation</span>
+        <ul>
+          <li>Add a paragraph to the limitations naming the omitted terms and database.</li>
+          <li>Reviewers may still ask for the additional search.</li>
+        </ul>
+      </div>
+      <div class="opt" tabindex="0" data-group="search" data-value="3" role="radio">
+        <span class="t">Defer to the next meeting</span>
+        <ul><li>Decide after the rerun of the current search (see Follow-up tasks).</li></ul>
+      </div>
+    </div>
+    <div class="record edit-only" style="max-width:760px">
+      <label for="rat-search"><h3 style="margin:0 0 6px">Rationale</h3></label>
+      <textarea id="rat-search" placeholder="Reason the team gave for the decision"></textarea>
+      <div class="row">
+        <button class="btn" data-record="search">Record decision</button>
+        <button class="btn ghost" data-clear="search">Reopen</button>
+      </div>
+    </div>
+    <div id="dec-search" style="max-width:760px"></div>
+  </section>
+
+  <!-- 3. Items to confirm -->
+  <section class="block" id="checks">
+    <h2>3. Items to confirm</h2>
+    <p class="lead">These items need only the team’s agreement. Mark each one and add a note if the wording should change.</p>
+    <div id="checkList" style="max-width:860px"></div>
+  </section>
+
+  <!-- 4. Follow-up tasks -->
+  <section class="block" id="todos">
+    <h2>4. Follow-up tasks</h2>
+    <p class="lead">Owner and due date are optional.</p>
+    <table>
+      <thead><tr><th style="width:36px">Done</th><th>Task</th><th style="width:150px">Owner</th><th style="width:150px">Due</th><th class="edit-only" style="width:60px"></th></tr></thead>
+      <tbody id="todoBody"></tbody>
+    </table>
+    <div class="actions edit-only"><button class="btn ghost small" id="addTodo">Add task</button></div>
+  </section>
+
+  <!-- 5. Decision record -->
+  <section class="block" id="log">
+    <h2>5. Decision record</h2>
+    <p class="lead">Entries are added automatically with the time of each change.</p>
+    <div id="logList"></div>
+    <div class="actions">
+      <button class="btn" id="exportMd">Download minutes (.md)</button>
+      <button class="btn ghost edit-only" id="exportSnap">Download snapshot (.html)</button>
+      <button class="btn ghost edit-only" id="resetAll">Reset page</button>
+    </div>
+  </section>
+
+  <footer>
+    Working document for internal team discussion. It summarizes the draft Method (Working draft 12) and the PRISMA 2020 flow diagram, adapted from Page et al. (2021), <i>BMJ, 372</i>, n71. Not for citation.
+  </footer>
+</div>
+
+<script id="embedded-state" type="application/json">null</script>
+<script>
+(function () {
+  "use strict";
+  var PRISTINE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  var KEY = "ssi-ai-methods-decisions-v1";
+
+  /* ---------- content ---------- */
+  var FLOW = {
+    A: { excluded: 25, reasons: [["Ineligible research context", 21], ["Ineligible AI application", 3], ["Ineligible language", 1]], included: 13, second: "Two of the 13 included reports (Try13, Try15) came from the second pass." },
+    B: { excluded: 26, reasons: [["Ineligible research context", 21], ["Ineligible AI application", 3], ["Ineligible language", 1], ["No empirical findings on students’ work", 1]], included: 12, second: "One of the 12 included reports (Try13) came from the second pass." }
+  };
+  var AIC = "In one, AI companions served only as the SSI under discussion and as the subject of prototype design.";
+  var TRY16 = "While retrieving full texts, we also located a journal article by the authors of one included conference paper that reported on the same sample. The article fell outside the two databases searched, and we retained the conference paper as the report of that study.";
+  var PARA = {
+    A: "Closer reading during coding led the team to exclude two more reports. " + AIC + " The other had an English title and abstract, but most of its text was in Korean, so it fell outside the English-language criterion. We included the remaining 13 reports in the content analysis, two of which came from the second pass.",
+    B: "Closer reading during coding led the team to exclude <span class=\"diff\">three</span> more reports. " + AIC + " Another had an English title and abstract, but most of its text was in Korean, so it fell outside the English-language criterion. <span class=\"diff\">The third demonstrated an AI tool for assessing students’ arguments but provided no empirical findings on its use to assess students’ work.</span> We included the remaining <span class=\"diff\">12</span> reports in the content analysis, <span class=\"diff\">one</span> of which came from the second pass."
+  };
+  var LABELS = {
+    try15: { name: "Try15", A: "Option A: keep Try15 (13 reports)", B: "Option B: exclude Try15 (12 reports)" },
+    search: { name: "Supplementary search", "1": "Run a supplementary search and citation tracking", "2": "Keep the current search and report it as a limitation", "3": "Defer to the next meeting" }
+  };
+  var CHECKS = [
+    { id: "try16", q: "Try16: keep the current wording?",
+      ctx: "Current text: “" + TRY16 + "” Try16 stays outside the flow diagram and the coded set." },
+    { id: "dims", q: "Paragraph 1: add algorithm type and AI literacy to the analytic dimensions?",
+      ctx: "Current text lists four aspects: the functions of AI in SSI activities, the instructional phases in which AI was used, learners’ interactions with AI, and the learning outcomes assessed. The codebook also covers algorithm type and AI literacy." },
+    { id: "protocol", q: "Protocol registration: keep the added statement?",
+      ctx: "Added after the PRISMA statement in Working draft 12: “We conducted the review without a registered protocol.”" },
+    { id: "agreement", q: "Screening agreement: report consensus without agreement statistics?",
+      ctx: "The team resolved screening decisions through regular meetings, so the Method reports consensus procedures and no agreement coefficients." }
+  ];
+  var DEFAULT_TODOS = [
+    { text: "Rerun the Table 1 search strings in Web of Science and Scopus, limited to records indexed by August 25, 2026; compare the counts with 358 and 709 and save screenshots.", owner: "", due: "", done: false },
+    { text: "Revise the Method and the flow diagram to reflect today’s decisions.", owner: "", due: "", done: false }
+  ];
+
+  /* ---------- state ---------- */
+  function fresh() {
+    return {
+      meetingDate: "2026-12-21",
+      preview: "A",
+      pick: { try15: null, search: null },
+      decisions: { try15: null, search: null },
+      rationale: { try15: "", search: "" },
+      checks: {},
+      todos: JSON.parse(JSON.stringify(DEFAULT_TODOS)),
+      log: [],
+      snapshotAt: null
+    };
+  }
+  var embedded = null;
+  try { embedded = JSON.parse(document.getElementById("embedded-state").textContent); } catch (e) { embedded = null; }
+  var SNAP = !!(embedded && embedded.snapshotAt);
+  var S;
+  if (SNAP) { S = embedded; }
+  else {
+    try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { S = fresh(); }
+  }
+  var base = fresh();
+  for (var k in base) if (!(k in S)) S[k] = base[k];
+
+  var saveTimer;
+  function save() {
+    if (SNAP) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(S));
+      flashSaved("Saved in this browser at " + clock(new Date()));
+    } catch (e) {
+      flashSaved("This browser blocked local saving; use the download buttons to keep a record.");
+    }
+  }
+  function flashSaved(msg) { document.getElementById("savedNote").textContent = msg; }
+
+  /* ---------- helpers ---------- */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function clock(d) { return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function stamp(iso) { var d = new Date(iso); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + clock(d); }
+  function addLog(text) { S.log.push({ at: new Date().toISOString(), text: text }); renderLog(); }
+
+  /* ---------- flow ---------- */
+  function nn(x) { return "<span style=\"white-space:nowrap\">(n = " + x + ")</span>"; }
+  function renderFlow() {
+    var f = FLOW[S.preview];
+    var reasons = f.reasons.map(function (r) { return "<div class=\"d\">" + esc(r[0]) + " " + nn(r[1]) + "</div>"; }).join("");
+    $("#flow").innerHTML =
+      "<div class=\"seg\"><div class=\"stage\">Identification</div>" +
+        "<div class=\"box\"><b>Records identified " + nn("1,067") + "</b><div class=\"d\">Web of Science " + nn("358") + "</div><div class=\"d\">Scopus " + nn("709") + "</div></div>" +
+        "<div class=\"arrow\">→</div><div class=\"box side\"><b>Duplicates removed " + nn("207") + "</b></div></div>" +
+      "<div class=\"seg\"><div></div><div class=\"down\">↓</div><div></div><div></div></div>" +
+      "<div class=\"seg\"><div class=\"stage\" style=\"grid-row: span 5\">Screening</div>" +
+        "<div class=\"box\"><b>Records screened " + nn("860") + "</b></div><div class=\"arrow\">→</div><div class=\"box side\"><b>Records excluded " + nn("822") + "</b></div>" +
+        "<div class=\"down\">↓</div><div></div><div></div>" +
+        "<div class=\"box\"><b>Reports sought for retrieval " + nn("38") + "</b></div><div class=\"arrow\">→</div><div class=\"box side\"><b>Reports not retrieved " + nn("0") + "</b></div>" +
+        "<div class=\"down\">↓</div><div></div><div></div>" +
+        "<div class=\"box\"><b>Reports assessed for eligibility " + nn("38") + "</b></div><div class=\"arrow\">→</div>" +
+        "<div class=\"box side\" id=\"exBox\"><b>Reports excluded " + nn(f.excluded) + "</b>" + reasons + "</div></div>" +
+      "<div class=\"seg\"><div></div><div class=\"down\">↓</div><div></div><div></div></div>" +
+      "<div class=\"seg\"><div class=\"stage\">Included</div>" +
+        "<div class=\"box final\" id=\"inBox\" style=\"grid-column: span 3\"><b>Studies included " + nn(f.included) + "</b><b>Reports of included studies " + nn(f.included) + "</b></div></div>";
+    $("#flowNote").innerHTML = "First pass retained 16 records; the second pass returned 22 of the 844 excluded records to full-text review. " + esc(f.second);
+    $("#selPara").innerHTML = PARA[S.preview];
+    $all(".seg-toggle button").forEach(function (b) { b.classList.toggle("on", b.dataset.preview === S.preview); b.setAttribute("aria-selected", b.dataset.preview === S.preview); });
+    ["#exBox", "#inBox"].forEach(function (id) { var el = $(id); el.classList.add("changed"); setTimeout(function () { el.classList.remove("changed"); }, 600); });
+  }
+
+  /* ---------- decisions ---------- */
+  function renderDecision(g) {
+    var picked = S.decisions[g] ? S.decisions[g].choice : S.pick[g];
+    $all(".opt[data-group=\"" + g + "\"]").forEach(function (b) {
+      var on = b.dataset.value === picked;
+      b.classList.toggle("selected", on); b.setAttribute("aria-checked", on);
+      var off = SNAP || !!S.decisions[g]; b.setAttribute("aria-disabled", off); b.tabIndex = off ? -1 : 0; b.classList.toggle("locked", off);
+    });
+    var d = S.decisions[g], st = $("#st-" + g), box = $("#dec-" + g);
+    var ta = $("#rat-" + g); if (ta) { ta.value = S.rationale[g] || ""; ta.disabled = SNAP || !!d; }
+    var rec = $("[data-record=\"" + g + "\"]"), clr = $("[data-clear=\"" + g + "\"]");
+    if (rec) rec.disabled = !!d || !S.pick[g];
+    if (clr) clr.disabled = !d;
+    if (d) {
+      st.textContent = "Decided"; st.className = "status done";
+      box.innerHTML = "<div class=\"decided\"><b>Decision:</b> " + esc(LABELS[g][d.choice]) + "<br><b>Rationale:</b> " + (d.rationale ? esc(d.rationale) : "<i>none recorded</i>") + "<br><span class=\"sub\">Recorded " + stamp(d.at) + "</span></div>";
+    } else {
+      st.textContent = "Open"; st.className = "status open"; box.innerHTML = "";
+    }
+  }
+
+  /* ---------- checks ---------- */
+  function renderChecks() {
+    $("#checkList").innerHTML = CHECKS.map(function (c) {
+      var s = S.checks[c.id] || {};
+      return "<div class=\"check-item\" data-id=\"" + c.id + "\"><div class=\"head\"><span class=\"q\">" + esc(c.q) + "</span>" +
+        "<span class=\"pill-group\"><button class=\"pill agree" + (s.status === "agree" ? " on" : "") + "\" data-check=\"agree\">Agreed</button>" +
+        "<button class=\"pill revise" + (s.status === "revise" ? " on" : "") + "\" data-check=\"revise\">Needs change</button></span></div>" +
+        "<div class=\"ctx\">" + esc(c.ctx) + "</div>" +
+        "<input type=\"text\" data-note placeholder=\"Note (optional)\" value=\"" + esc(s.note || "") + "\"" + (SNAP ? " disabled" : "") + "></div>";
+    }).join("");
+    if (SNAP) $all(".pill").forEach(function (b) { b.disabled = true; });
+  }
+
+  /* ---------- todos ---------- */
+  function renderTodos() {
+    $("#todoBody").innerHTML = S.todos.map(function (t, i) {
+      var dis = SNAP ? " disabled" : "";
+      return "<tr data-i=\"" + i + "\"><td><input type=\"checkbox\" data-f=\"done\"" + (t.done ? " checked" : "") + dis + " aria-label=\"Done\"></td>" +
+        "<td><input type=\"text\" data-f=\"text\" value=\"" + esc(t.text) + "\"" + dis + "></td>" +
+        "<td><input type=\"text\" data-f=\"owner\" value=\"" + esc(t.owner) + "\"" + dis + "></td>" +
+        "<td><input type=\"text\" data-f=\"due\" placeholder=\"e.g., Jan 5\" value=\"" + esc(t.due) + "\"" + dis + "></td>" +
+        "<td class=\"edit-only\"><button class=\"btn ghost small\" data-del>Delete</button></td></tr>";
+    }).join("") || "<tr><td colspan=\"5\" class=\"empty\">No tasks.</td></tr>";
+  }
+
+  /* ---------- log ---------- */
+  function renderLog() {
+    $("#logList").innerHTML = S.log.length
+      ? "<ol class=\"log\">" + S.log.map(function (e) { return "<li><span class=\"when\">" + stamp(e.at) + "</span>" + esc(e.text) + "</li>"; }).join("") + "</ol>"
+      : "<p class=\"empty\">No decisions recorded yet.</p>";
+  }
+
+  function renderAll() {
+    $("#meetingDate").value = S.meetingDate || "";
+    $("#meetingDate").disabled = SNAP;
+    renderFlow(); renderDecision("try15"); renderDecision("search"); renderChecks(); renderTodos(); renderLog();
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("click", function (ev) {
+    var t = ev.target.closest("button, .opt"); if (!t || t.disabled || t.getAttribute("aria-disabled") === "true") return;
+    if (t.dataset.preview) { S.preview = t.dataset.preview; renderFlow(); save(); return; }
+    if (SNAP) return;
+    if (t.classList.contains("opt")) {
+      var g = t.dataset.group; if (S.decisions[g]) return;
+      S.pick[g] = t.dataset.value;
+      if (g === "try15" && (t.dataset.value === "A" || t.dataset.value === "B")) { S.preview = t.dataset.value; renderFlow(); }
+      renderDecision(g); save(); return;
+    }
+    if (t.dataset.record) {
+      var g2 = t.dataset.record; if (!S.pick[g2]) return;
+      S.rationale[g2] = $("#rat-" + g2).value.trim();
+      S.decisions[g2] = { choice: S.pick[g2], rationale: S.rationale[g2], at: new Date().toISOString() };
+      addLog(LABELS[g2].name + ": decided — " + LABELS[g2][S.pick[g2]] + (S.rationale[g2] ? ". Rationale: " + S.rationale[g2] : "."));
+      renderDecision(g2); save(); return;
+    }
+    if (t.dataset.clear) {
+      var g3 = t.dataset.clear; if (!S.decisions[g3]) return;
+      addLog(LABELS[g3].name + ": reopened for discussion.");
+      S.decisions[g3] = null; renderDecision(g3); save(); return;
+    }
+    if (t.dataset.check) {
+      var item = t.closest(".check-item"), id = item.dataset.id;
+      var c = S.checks[id] || (S.checks[id] = { status: null, note: "" });
+      var next = c.status === t.dataset.check ? null : t.dataset.check;
+      c.status = next;
+      var q = CHECKS.filter(function (x) { return x.id === id; })[0].q;
+      addLog(q + " — " + (next === "agree" ? "agreed" : next === "revise" ? "needs change" : "status cleared") + (c.note ? ". Note: " + c.note : "."));
+      renderChecks(); save(); return;
+    }
+    if (t.hasAttribute("data-del")) {
+      var i = +t.closest("tr").dataset.i; S.todos.splice(i, 1); renderTodos(); save(); return;
+    }
+    if (t.id === "addTodo") { S.todos.push({ text: "", owner: "", due: "", done: false }); renderTodos(); var rows = $all("#todoBody tr"); var last = rows[rows.length - 1]; if (last) last.querySelector("[data-f=text]").focus(); save(); return; }
+    if (t.id === "exportMd") { download(minutes(), "methods-decisions-" + (S.meetingDate || "minutes") + ".md", "text/markdown"); return; }
+    if (t.id === "exportSnap") { download(snapshot(), "methods-decisions-snapshot-" + (S.meetingDate || "meeting") + ".html", "text/html"); return; }
+    if (t.id === "resetAll") {
+      if (!confirm("Clear all decisions, notes, tasks, and the decision record on this page?")) return;
+      S = fresh(); renderAll(); save(); return;
+    }
+  });
+
+  document.addEventListener("input", function (ev) {
+    if (SNAP) return;
+    var el = ev.target;
+    if (el.id === "rat-try15" || el.id === "rat-search") { S.rationale[el.id.slice(4)] = el.value; }
+    else if (el.id === "meetingDate") { S.meetingDate = el.value; }
+    else if (el.hasAttribute("data-note")) {
+      var id = el.closest(".check-item").dataset.id; (S.checks[id] || (S.checks[id] = { status: null, note: "" })).note = el.value;
+    } else if (el.dataset.f) {
+      var tr = el.closest("tr"), i = +tr.dataset.i, f = el.dataset.f;
+      var before = S.todos[i].done;
+      S.todos[i][f] = f === "done" ? el.checked : el.value;
+      if (f === "done" && el.checked !== before) addLog("Task " + (el.checked ? "completed" : "reopened") + ": " + (S.todos[i].text || "(untitled)"));
+    } else return;
+    clearTimeout(saveTimer); saveTimer = setTimeout(save, 300);
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    var o = ev.target.closest && ev.target.closest(".opt");
+    if (o && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); o.click(); }
+  });
+
+  /* ---------- exports ---------- */
+  function download(text, name, type) {
+    var blob = new Blob([text], { type: type + ";charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function minutes() {
+    var L = [];
+    L.push("# AI in SSI Education: Methods Decisions");
+    L.push(""); L.push("Meeting date: " + (S.meetingDate || "not set")); L.push("");
+    L.push("## Decisions"); L.push("");
+    ["try15", "search"].forEach(function (g) {
+      var d = S.decisions[g];
+      L.push("### " + LABELS[g].name);
+      if (d) { L.push("- Decision: " + LABELS[g][d.choice]); L.push("- Rationale: " + (d.rationale || "none recorded")); L.push("- Recorded: " + stamp(d.at)); }
+      else L.push("- Open");
+      L.push("");
+    });
+    L.push("## Items to confirm"); L.push("");
+    CHECKS.forEach(function (c) {
+      var s = S.checks[c.id] || {};
+      L.push("- " + c.q + " **" + (s.status === "agree" ? "Agreed" : s.status === "revise" ? "Needs change" : "Not discussed") + "**" + (s.note ? " — " + s.note : ""));
+    });
+    L.push(""); L.push("## Follow-up tasks"); L.push("");
+    if (!S.todos.length) L.push("- None");
+    S.todos.forEach(function (t) { L.push("- [" + (t.done ? "x" : " ") + "] " + (t.text || "(untitled)") + (t.owner ? " — Owner: " + t.owner : "") + (t.due ? " — Due: " + t.due : "")); });
+    L.push(""); L.push("## Decision record"); L.push("");
+    if (!S.log.length) L.push("- No entries");
+    S.log.forEach(function (e) { L.push("- " + stamp(e.at) + " " + e.text); });
+    L.push("");
+    return L.join("\n");
+  }
+  function snapshot() {
+    var snap = JSON.parse(JSON.stringify(S)); snap.snapshotAt = new Date().toISOString();
+    var json = JSON.stringify(snap).replace(/</g, "\\u003c");
+    return PRISTINE.replace(/(<script id="embedded-state" type="application\/json">)[\s\S]*?(<\/script>)/, function (m, a, b) { return a + json + b; });
+  }
+
+  /* ---------- start ---------- */
+  if (SNAP) {
+    document.body.classList.add("snapshot");
+    $("#snapshotBanner").textContent = "Read-only snapshot of the decisions recorded on " + stamp(S.snapshotAt) + ". The previews remain interactive; nothing on this page can be edited.";
+  }
+  if (SNAP && S.decisions.try15) S.preview = S.decisions.try15.choice;
+  renderAll();
+  if (!SNAP) flashSaved("Changes are saved in this browser.");
+})();
+</script>
+</body>
+</html>
