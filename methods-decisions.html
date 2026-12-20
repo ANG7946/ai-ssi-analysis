@@ -154,7 +154,7 @@
     <div class="grid2">
       <div>
         <div class="facts">
-          <p><b>Try15</b> demonstrates an AI tool for assessing students’ arguments but reports no empirical findings on its use with students’ work. It entered full-text review through the second screening pass.</p>
+          <p><b>Try15</b> demonstrates an AI tool for assessing students’ arguments but reports no empirical findings on its use with students’ work. It was identified during rescreening.</p>
           <p><b>Eligibility criterion:</b> studies had to report empirical findings on student learning or AI-supported assessment of students’ work.</p>
         </div>
         <div class="options" role="radiogroup" aria-label="Try15 options">
@@ -163,7 +163,7 @@
             <ul>
               <li>Show how Try15 meets the eligibility criterion, or revise the criterion and justify the change.</li>
               <li>Treat Try15 as not applicable on the dimensions that require student data, and report the valid N for each dimension.</li>
-              <li>Two of the 13 reports came from the second pass.</li>
+              <li>Two of the 13 reports were identified during rescreening.</li>
             </ul>
           </div>
           <div class="opt" tabindex="0" data-group="try15" data-value="B" role="radio">
@@ -171,7 +171,7 @@
             <ul>
               <li>Use the Scenario B paragraph and flow diagram, both already drafted.</li>
               <li>Recompute frequencies and percentages on 12 reports.</li>
-              <li>One of the 12 reports came from the second pass.</li>
+              <li>One of the 12 reports was identified during rescreening.</li>
             </ul>
           </div>
         </div>
@@ -271,7 +271,7 @@
   </section>
 
   <footer>
-    Working document for internal team discussion. It summarizes the draft Method (Working draft 12) and the PRISMA 2020 flow diagram, adapted from Page et al. (2021), <i>BMJ, 372</i>, n71. Not for citation.
+    Working document for internal team discussion. It summarizes the final draft of the Method (Sections 1–3) and the PRISMA 2020 flow diagram, adapted from Page et al. (2021), <i>BMJ, 372</i>, n71. Not for citation.
   </footer>
 </div>
 
@@ -284,28 +284,26 @@
 
   /* ---------- content ---------- */
   var FLOW = {
-    A: { excluded: 25, reasons: [["Ineligible research context", 21], ["Ineligible AI application", 3], ["Ineligible language", 1]], included: 13, second: "Two of the 13 included reports (Try13, Try15) came from the second pass." },
-    B: { excluded: 26, reasons: [["Ineligible research context", 21], ["Ineligible AI application", 3], ["Ineligible language", 1], ["No empirical findings on students’ work", 1]], included: 12, second: "One of the 12 included reports (Try13) came from the second pass." }
+    A: { excluded: 25, reasons: [["Ineligible research context", 21], ["Ineligible AI application", 3], ["Ineligible language", 1]], included: 13, second: "Two of the 13 included reports (Try13, Try15) were identified during rescreening." },
+    B: { excluded: 26, reasons: [["Ineligible research context", 21], ["Ineligible AI application", 3], ["Ineligible language", 1], ["No empirical findings on students’ work", 1]], included: 12, second: "One of the 12 included reports (Try13) was identified during rescreening." }
   };
-  var AIC = "In one, AI companions served only as the SSI under discussion and as the subject of prototype design.";
-  var TRY16 = "While retrieving full texts, we also located a journal article by the authors of one included conference paper that reported on the same sample. The article fell outside the two databases searched, and we retained the conference paper as the report of that study.";
+  var AIC = "In one study, AI companions were the focus of discussion and prototype design, but no AI system was used to support these activities.";
+  var TRY16 = "While retrieving the full texts, we also located a journal article by the authors of one of the included conference papers. Both reports described the same sample. Neither database search retrieved the journal article. We retained only the conference paper for this review.";
   var PARA = {
-    A: "Closer reading during coding led the team to exclude two more reports. " + AIC + " The other had an English title and abstract, but most of its text was in Korean, so it fell outside the English-language criterion. We included the remaining 13 reports in the content analysis, two of which came from the second pass.",
-    B: "Closer reading during coding led the team to exclude <span class=\"diff\">three</span> more reports. " + AIC + " Another had an English title and abstract, but most of its text was in Korean, so it fell outside the English-language criterion. <span class=\"diff\">The third demonstrated an AI tool for assessing students’ arguments but provided no empirical findings on its use to assess students’ work.</span> We included the remaining <span class=\"diff\">12</span> reports in the content analysis, <span class=\"diff\">one</span> of which came from the second pass."
+    A: "During coding, we excluded two additional reports. " + AIC + " The other report had an English title and abstract, but the full text was written primarily in Korean. Of the 13 reports included in the content analysis, two were identified during rescreening.",
+    B: "During coding, we excluded <span class=\"diff\">three</span> additional reports. " + AIC + " <span class=\"diff\">The second</span> report had an English title and abstract, but the full text was written primarily in Korean. <span class=\"diff\">The third demonstrated an AI tool for assessing students\u2019 arguments but reported no empirical findings on its use with students\u2019 work.</span> Of the <span class=\"diff\">12</span> reports included in the content analysis, <span class=\"diff\">one was</span> identified during rescreening."
   };
   var LABELS = {
     try15: { name: "Try15", A: "Option A: keep Try15 (13 reports)", B: "Option B: exclude Try15 (12 reports)" },
     search: { name: "Supplementary search", "1": "Run a supplementary search and citation tracking", "2": "Keep the current search and report it as a limitation", "3": "Defer to the next meeting" }
   };
   var CHECKS = [
-    { id: "try16", q: "Try16: keep the current wording?",
-      ctx: "Current text: “" + TRY16 + "” Try16 stays outside the flow diagram and the coded set." },
-    { id: "dims", q: "Paragraph 1: add algorithm type and AI literacy to the analytic dimensions?",
-      ctx: "Current text lists four aspects: the functions of AI in SSI activities, the instructional phases in which AI was used, learners’ interactions with AI, and the learning outcomes assessed. The codebook also covers algorithm type and AI literacy." },
-    { id: "protocol", q: "Protocol registration: keep the added statement?",
-      ctx: "Added after the PRISMA statement in Working draft 12: “We conducted the review without a registered protocol.”" },
+    { id: "try16", q: "Try16: keep the current paragraph?",
+      ctx: "Final draft: \u201c" + TRY16 + "\u201d Try16 stays outside the flow diagram and the coded set." },
+    { id: "protocol", q: "Protocol registration: keep the statement?",
+      ctx: "Final draft, after the PRISMA statement: \u201cWe conducted the review without a registered protocol.\u201d" },
     { id: "agreement", q: "Screening agreement: report consensus without agreement statistics?",
-      ctx: "The team resolved screening decisions through regular meetings, so the Method reports consensus procedures and no agreement coefficients." }
+      ctx: "The final draft describes calibration on 20 records and consensus discussions, and reports no agreement coefficients." }
   ];
   var DEFAULT_TODOS = [
     { text: "Rerun the Table 1 search strings in Web of Science and Scopus, limited to records indexed by August 25, 2026; compare the counts with 358 and 709 and save screenshots.", owner: "", due: "", done: false },
@@ -378,7 +376,7 @@
       "<div class=\"seg\"><div></div><div class=\"down\">↓</div><div></div><div></div></div>" +
       "<div class=\"seg\"><div class=\"stage\">Included</div>" +
         "<div class=\"box final\" id=\"inBox\" style=\"grid-column: span 3\"><b>Studies included " + nn(f.included) + "</b><b>Reports of included studies " + nn(f.included) + "</b></div></div>";
-    $("#flowNote").innerHTML = "First pass retained 16 records; the second pass returned 22 of the 844 excluded records to full-text review. " + esc(f.second);
+    $("#flowNote").innerHTML = "The initial screening selected 16 records for full-text review; rescreening of all 860 records identified 22 additional records. " + esc(f.second);
     $("#selPara").innerHTML = PARA[S.preview];
     $all(".seg-toggle button").forEach(function (b) { b.classList.toggle("on", b.dataset.preview === S.preview); b.setAttribute("aria-selected", b.dataset.preview === S.preview); });
     ["#exBox", "#inBox"].forEach(function (id) { var el = $(id); el.classList.add("changed"); setTimeout(function () { el.classList.remove("changed"); }, 600); });
