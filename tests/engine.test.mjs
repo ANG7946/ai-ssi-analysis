@@ -55,6 +55,7 @@ if (wi > 0) {
   const inc = D.articles.filter(a => a.completed && !dec.defaultExcluded[a.id]).map(a => a.id);
   const V = E.makeView(D, { included: inc, provisional: false, drafts: false });
   eq('N', inc.length, 14);
+  eq('formal sample', inc.join(','), 'Try01,Try02,Try03,Try04,Try05,Try06,Try07,Try08,Try10,Try11,Try12,Try13,Try14,Try15');
   const F = { 'EC-E': [12, 13], 'EC-C': [11, 13], 'A-GQ': [6, 14], 'A-AG': [10, 14], 'A-AO': [3, 14], 'I-PI': [7, 12], 'I-PF': [4, 12], 'I-EC': [8, 12], 'I-EM': [4, 12], 'SSI-Aug': [5, 12], 'AI-K': [3, 12] };
   for (const c in F) { const f = E.freq(V, c); eq('freq ' + c, [f.frequency, f.validN], F[c]); }
   const cov = { phases: [13, 13], purpose: [6, 14], algorithm: [14, 14], primary: [12, 12], epistemic: [10, 12], ssi: [7, 12], literacy: [4, 12] };

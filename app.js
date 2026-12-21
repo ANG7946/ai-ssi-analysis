@@ -720,7 +720,7 @@ function validation() {
       lang === 'zh' ? '空白補 0（已完成編碼的文獻）；A-AO 不拆分。' : 'Blanks become 0 for coded articles; A-AO is kept as one code.',
       lang === 'zh' ? 'A-GO、SSI-OT、I-P_Others、I-E_Others、AI_Others 不計入。' : 'A-GO, SSI-OT, I-P_Others, I-E_Others and AI_Others are not counted.',
       lang === 'zh' ? 'Try16 與 Try04 為同一樣本，保留 Try04、排除 Try16（2026-12-08）。' : 'Try16 shares Try04’s sample; Try04 is kept and Try16 excluded (2026-12-08).',
-      lang === 'zh' ? 'Try13、Try17 年份為 2026（團隊確認）；Try13、Try17 教育階段為 Mixed participants。' : 'Try13 and Try17 are dated 2026 (team-confirmed); both are Mixed participants for educational level.',
+      lang === 'zh' ? 'Try13、Try14 年份為 2026（團隊確認；Try14 與已排除的 Try17 為同一筆紀錄）；Try13、Try14 教育階段為 Mixed participants。' : 'Try13 and Try14 are dated 2026 (team-confirmed; Try14 is the same record as the excluded Try17); both are Mixed participants for educational level.',
       lang === 'zh' ? '“Quantitative method” 歸為 Quantitative (non-experimental)。' : '“Quantitative method” is labelled Quantitative (non-experimental).',
       lang === 'zh' ? 'Try15 納入研究概況、AI 目的與演算法；SSI 教學階段、互動、認識論實踐、成效與 AI 素養為不適用。Try07 的互動、認識論實踐、成效與 AI 素養為不適用（2026-12-08）。' : 'Try15 counts for the landscape, purpose and algorithms, and is not applicable for SSI phases, interaction, epistemic practice, outcomes and AI literacy. Try07 is not applicable for interaction, epistemic practice, outcomes and AI literacy (2026-12-08).'].map(x => h('li', null, x))));
 }
@@ -873,7 +873,7 @@ function landing() {
     h('p', { class: 'mute' }, zh ? '這個網站不含任何研究資料。請從你的電腦載入編碼表，所有計算都在你的瀏覽器內完成，檔案不會上傳到任何伺服器。' : 'This site holds no research data. Load the coding workbook from your computer; every calculation runs in your browser and the file is never uploaded.'),
     drop,
     h('h2', null, zh ? '內建的團隊決策' : 'Team decisions built in'),
-    h('ul', null, (zh ? ['預設排除 Try09、Try14、Try16；Try07、Try15 只在適用的構面計入。', '已完成編碼的文獻空白補 0；A-AO 不拆分；Others 標註不計入。', 'Try13、Try17 年份為 2026（團隊確認）。', '「暫編 0」清單與 Others 次類別草案可在樣本面板開啟。'] : ['Try09, Try14 and Try16 are excluded by default; Try07 and Try15 count only on the dimensions that apply to them.', 'Blanks become 0 for coded articles; A-AO stays one code; Others labels are not counted.', 'Try13 and Try17 are dated 2026 (team-confirmed).', 'The provisional-zero list and Others draft subcategories can be switched on in Sample.']).map(x => h('li', null, x))));
+    h('ul', null, (zh ? ['預設排除 Try09、Try16、Try17；Try07、Try15 只在適用的構面計入。', '已完成編碼的文獻空白補 0；A-AO 不拆分；Others 標註不計入。', 'Try13、Try17 年份為 2026（團隊確認）。', '「暫編 0」清單與 Others 次類別草案可在樣本面板開啟。'] : ['Try09, Try16 and Try17 are excluded by default; Try07 and Try15 count only on the dimensions that apply to them.', 'Blanks become 0 for coded articles; A-AO stays one code; Others labels are not counted.', 'Try13 and Try17 are dated 2026 (team-confirmed).', 'The provisional-zero list and Others draft subcategories can be switched on in Sample.']).map(x => h('li', null, x))));
 }
 
 /* ---------------- boot ---------------- */
